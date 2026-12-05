@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#173b67">
+  <meta name="description" content="GCT Kohat Student Attendance">
+  <title>GCT Kohat Attendance</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png">
+  <style>
+    :root{font-family:Arial, sans-serif;color:#172b4d;background:#f3f6fb}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh}
+    header{background:#173b67;color:#fff;padding:26px 18px 30px;border-radius:0 0 24px 24px}
+    header .tag{opacity:.85;font-size:13px;letter-spacing:1px}
+    h1{margin:8px 0 5px;font-size:25px}
+    header p{margin:0;opacity:.9}
+    main{max-width:720px;margin:20px auto;padding:0 15px}
+    .card{background:#fff;border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 5px 20px #18385c12}
+    .status{display:flex;align-items:center;gap:10px;font-weight:700}
+    .dot{width:11px;height:11px;border-radius:50%;background:#d97706;display:inline-block}
+    .muted{color:#61718a;line-height:1.55;font-size:14px}
+    .notice{background:#fff7e6;border:1px solid #f5d28b;padding:13px;border-radius:12px;color:#79520a;font-size:14px;line-height:1.5}
+    button{border:0;border-radius:12px;background:#173b67;color:white;padding:13px 18px;font-weight:700;font-size:15px}
+    footer{text-align:center;color:#7a8799;font-size:12px;padding:24px}
+    code{overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="tag">GCT KOHAT</div>
+    <h1>Student Attendance</h1>
+    <p>Installable attendance app starter</p>
+  </header>
+  <main>
+    <section class="card">
+      <div class="status"><span class="dot" id="statusDot"></span><span id="firebaseStatus">Checking Firebase setup…</span></div>
+      <p class="muted" id="statusMessage">This page will show whether the web app configuration has been added correctly.</p>
+    </section>
+    <section class="card">
+      <h2>Welcome</h2>
+      <p class="muted">Your GCT Kohat Attendance app foundation is uploaded-ready. The Firebase web configuration is required before connecting this app to your project.</p>
+      <div class="notice"><strong>Important:</strong> This starter package sets up the website, PWA installation files, icons, and automatic Firebase Hosting deployment. It does not yet save student attendance records. Attendance roles, classes, student lists, and marking rules must be added to the next app version.</div>
+    </section>
+    <section class="card">
+      <h3>Install this app</h3>
+      <p class="muted">After the site is deployed and opened in Chrome, use Chrome menu ⋮ → Add to Home screen / Install app (the wording may vary).</p>
+      <button id="installBtn" hidden>Install app</button>
+    </section>
+  </main>
+  <footer>GCT Kohat • Attendance</footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+    // Firebase Console → Project settings → Your apps → Web app → SDK setup.
+    // Replace every placeholder below with the exact values from your Firebase web app.
+    const firebaseConfig = {
+      apiKey: "PASTE_API_KEY_HERE",
+      authDomain: "college-ataindes.firebaseapp.com",
+      projectId: "college-ataindes",
+      storageBucket: "PASTE_STORAGE_BUCKET_HERE",
+      messagingSenderId: "PASTE_MESSAGING_SENDER_ID_HERE",
+      appId: "PASTE_APP_ID_HERE"
+    };
+
+    const status = document.getElementById("firebaseStatus");
+    const message = document.getElementById("statusMessage");
+    const dot = document.getElementById("statusDot");
+    const hasPlaceholders = Object.values(firebaseConfig).some(v => String(v).includes("PASTE_"));
+
+    if (hasPlaceholders) {
+      status.textContent = "Firebase configuration not added yet";
+      message.textContent = "Open index.html in GitHub and replace the PASTE_ values with your own Firebase Web App configuration. Keep projectId as college-ataindes only if that is your actual Firebase project ID.";
+    } else {
+      try {
+        initializeApp(firebaseConfig);
+        status.textContent = "Firebase app initialized";
+        message.textContent = "The web app configuration was loaded. This confirms SDK initialization only; Authentication and Firestore features are not configured in this starter.";
+        dot.style.background = "#16a34a";
+      } catch (error) {
+        status.textContent = "Firebase setup error";
+        message.textContent = error.message;
+        dot.style.background = "#dc2626";
+      }
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(err => console.error("Service worker:", err));
+      });
+    }
+
+    let installPrompt;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      installPrompt = event;
+      installBtn.hidden = false;
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      installBtn.hidden = true;
+    });
+  </script>
+</body>
+</html>
