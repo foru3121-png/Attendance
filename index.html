@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>Student Attendance</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script type="module">
@@ -20,14 +21,12 @@ try{ initializeApp(firebaseConfig); }catch(e){}
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:10px;font-family:Arial,sans-serif;background:linear-gradient(135deg,#e8f8ef,#ffffff,#eaf8f1);min-height:100vh}
-.home{min-height:95vh;text-align:center;padding:22px 12px;border:1px solid #198754;border-radius:28px;background:linear-gradient(145deg,#e8faf0,#fff);box-shadow:0 8px 25px rgba(25,135,84,.16)}
+.home{min-height:95vh;text-align:center;padding:22px 12px;border:1px solid #198754;border-radius:28px;background:linear-gradient(145deg,#e8faf0,#fff)}
 .welcome{font-size:24px;letter-spacing:3px;color:#356b57;font-weight:bold;margin:25px 0 20px}
 .logo{font-size:42px;margin-bottom:10px}
-/* COLLEGE NAME - ab khud neeche ayega */
 .collegeInput{width:92%;max-width:430px;border:0;border-bottom:1px dashed #7ab89b;background:transparent;text-align:center;font-size:26px;line-height:1.35;color:#18395d;font-weight:800;outline:0;padding:4px;resize:none;overflow:hidden;white-space:pre-wrap;word-wrap:break-word;display:block;margin:0 auto;min-height:38px}
 .collegeInput2{width:70%;max-width:320px;border:0;border-bottom:1px dashed #7ab89b;background:transparent;text-align:center;font-size:28px;line-height:1.35;color:#198754;font-weight:800;outline:0;padding:4px;resize:none;overflow:hidden;white-space:pre-wrap;word-wrap:break-word;display:block;margin:6px auto;min-height:38px}
 .editHint{font-size:11px;color:#888;margin:6px 0 10px}
-.extra{margin:25px auto 0;width:85%;max-width:430px;height:38px;border:0;border-bottom:1px solid #7ab89b;outline:0;text-align:center;background:transparent;font-size:16px;color:#356b57}
 .line{width:75%;max-width:420px;height:18px;margin:5px auto 30px;position:relative}
 .line:before{content:"";position:absolute;left:0;right:0;top:8px;height:1px;background:#7ab89b}
 .line:after{content:"◆";position:absolute;left:50%;top:-3px;transform:translateX(-50%);color:#45ad78;background:#f7fcf9;padding:0 12px}
@@ -77,13 +76,12 @@ th{background:#d9f0e2;font-size:12px;height:40px}
 <textarea id="collegeName" class="collegeInput" rows="2" oninput="autoGrow(this);saveCollege()">GOVERNMENT COLLEGE OF TECHNOLOGY</textarea>
 <textarea id="collegeCity" class="collegeInput2" rows="1" oninput="autoGrow(this);saveCollege()">KOHAT</textarea>
 <div class="editHint">نام پر کلک کر کے بدل سکتے ہو، خود سیو ہو جائے گا</div>
-<input id="extra" class="extra" placeholder="">
 <div class="line"></div>
-<button class="addClass" id="addClassBtn" type="button">＋ ADD CLASS</button>
+<button class="addClass" type="button" onclick="openClassForm()">＋ ADD CLASS</button>
 <div id="classForm" class="periodForm" style="display:none">
 <input id="className" placeholder="Class Name likho - 1st Year Electrical">
-<button class="create" id="createClassBtn" type="button">CREATE CLASS</button>
-<button class="cancel" id="cancelClassBtn" type="button">CANCEL</button>
+<button class="create" type="button" onclick="createClass()">CREATE CLASS</button>
+<button class="cancel" type="button" onclick="closeClassForm()">CANCEL</button>
 </div>
 <div id="editClassForm" class="periodForm" style="display:none">
 <input id="editClassName" placeholder="New Class Name">
@@ -144,9 +142,9 @@ th{background:#d9f0e2;font-size:12px;height:40px}
 </div>
 
 <script>
-const R=50;const D=31;
+const R=50; const D=31;
 const STORE="GCT_CLASS_DATA_V2";
-let currentClass="";let current="";let editOld="";let editClassOld="";
+let currentClass=""; let current=""; let editOld=""; let editClassOld="";
 let db={};
 try{
   let raw = localStorage.getItem(STORE);
@@ -156,13 +154,10 @@ try{
     if(Object.keys(old).length>0){ db["1st Year Electrical"]={periods:old}; }
     else{ db={}; }
   }
-}catch(e){db={};}
-
-function saveDB(){localStorage.setItem(STORE,JSON.stringify(db));}
-function getPeriods(){ return db[currentClass]?.periods || {}; }
+}catch(e){ db={}; }
+function saveDB(){ localStorage.setItem(STORE, JSON.stringify(db)); }
+function getPeriods(){ return db[currentClass] ? db[currentClass].periods : {}; }
 function getPeriodObj(){ return db[currentClass].periods[current]; }
-
-// College Name auto grow - neeche / upar khud hoga
 function autoGrow(el){ el.style.height="auto"; el.style.height=(el.scrollHeight)+"px"; }
 function loadCollege(){
   document.getElementById("collegeName").value = localStorage.getItem("GCT_COLLEGE_NAME") || "GOVERNMENT COLLEGE OF TECHNOLOGY";
@@ -176,48 +171,45 @@ function saveCollege(){
 }
 function getCollegeName(){ return localStorage.getItem("GCT_COLLEGE_NAME") || "GOVERNMENT COLLEGE OF TECHNOLOGY"; }
 function getCollegeCity(){ return localStorage.getItem("GCT_COLLEGE_CITY") || "KOHAT"; }
-function show(x){let s=document.getElementById("status");if(!s)return;s.innerText=x;setTimeout(function(){s.innerText="";},2000);}
-
-// CLASS - FIXED BUTTON
+function show(x){ let s=document.getElementById("status"); if(!s) return; s.innerText=x; setTimeout(function(){ s.innerText=""; },2000); }
 function openClassForm(){
   let f=document.getElementById("classForm");
   f.style.display="block";
   let inp=document.getElementById("className");
   inp.value="";
-  setTimeout(function(){inp.focus();},50);
+  setTimeout(function(){ inp.focus(); },100);
 }
-function closeClassForm(){document.getElementById("classForm").style.display="none";document.getElementById("className").value="";}
+function closeClassForm(){ document.getElementById("classForm").style.display="none"; document.getElementById("className").value=""; }
 function createClass(){
-  let n=document.getElementById("className").value.trim();if(!n){alert("Pehle Class ka naam likho");return;}
-  if(db[n]){alert("Ye Class pehle se bani hui hai.");return;}
-  db[n]={periods:{}};saveDB();closeClassForm();showClasses();
-  // Banate hi us Class ke andar le jao
-  openClass(n);
+  let n=document.getElementById("className").value.trim();
+  if(!n){ alert("Pehle Class ka naam likho"); return; }
+  if(db[n]){ alert("Ye Class pehle se bani hui hai."); return; }
+  db[n]={periods:{}}; saveDB(); closeClassForm(); showClasses(); openClass(n);
 }
-function editClass(n){editClassOld=n;document.getElementById("editClassName").value=n;document.getElementById("editClassForm").style.display="block";document.getElementById("editClassName").focus();}
-function closeClassEdit(){document.getElementById("editClassForm").style.display="none";document.getElementById("editClassName").value="";editClassOld="";}
+function editClass(n){ editClassOld=n; document.getElementById("editClassName").value=n; document.getElementById("editClassForm").style.display="block"; document.getElementById("editClassName").focus(); }
+function closeClassEdit(){ document.getElementById("editClassForm").style.display="none"; document.getElementById("editClassName").value=""; editClassOld=""; }
 function saveClassEdit(){
-  let n=document.getElementById("editClassName").value.trim();if(!n||!editClassOld)return;
-  if(n==editClassOld){closeClassEdit();return;}
-  if(db[n]){alert("Ye naam pehle se mojood hai.");return;}
-  db[n]=db[editClassOld];delete db[editClassOld];
+  let n=document.getElementById("editClassName").value.trim(); if(!n||!editClassOld) return;
+  if(n==editClassOld){ closeClassEdit(); return; }
+  if(db[n]){ alert("Ye naam pehle se mojood hai."); return; }
+  db[n]=db[editClassOld]; delete db[editClassOld];
   if(currentClass==editClassOld) currentClass=n;
-  saveDB();closeClassEdit();showClasses();
+  saveDB(); closeClassEdit(); showClasses();
 }
 function deleteClass(n){
   if(!confirm("Delete "+n+"? Is ke saare Period bhi delete ho jayenge.")) return;
-  delete db[n];saveDB();showClasses();
+  delete db[n]; saveDB(); showClasses();
 }
 function showClasses(){
-  let p=document.getElementById("classes");p.innerHTML="";
+  let p=document.getElementById("classes"); p.innerHTML="";
   Object.keys(db).forEach(function(n){
     let count = Object.keys(db[n].periods||{}).length;
-    let box=document.createElement("div");box.className="period";
-    let b=document.createElement("button");b.className="pname";b.innerText=n+"  ("+count+" Period)";
-    b.onclick=function(){openClass(n);};
-    let e=document.createElement("button");e.className="small edit";e.innerText="Edit";e.onclick=function(q){q.stopPropagation();editClass(n);};
-    let d=document.createElement("button");d.className="small delete";d.innerText="Delete";d.onclick=function(q){q.stopPropagation();deleteClass(n);};
-    box.appendChild(b);box.appendChild(e);box.appendChild(d);p.appendChild(box);
+    let box=document.createElement("div"); box.className="period";
+    let b=document.createElement("button"); b.className="pname"; b.type="button"; b.innerText=n+"  ("+count+" Period)";
+    b.onclick=function(){ openClass(n); };
+    let e=document.createElement("button"); e.className="small edit"; e.type="button"; e.innerText="Edit"; e.onclick=function(q){ q.stopPropagation(); editClass(n); };
+    let d=document.createElement("button"); d.className="small delete"; d.type="button"; d.innerText="Delete"; d.onclick=function(q){ q.stopPropagation(); deleteClass(n); };
+    box.appendChild(b); box.appendChild(e); box.appendChild(d); p.appendChild(box);
   });
 }
 function openClass(n){
@@ -232,47 +224,45 @@ function goHomePage(){
   document.getElementById("home").style.display="block";
   showClasses();
 }
-
-// PERIOD
-function openPeriodForm(){document.getElementById("periodForm").style.display="block";document.getElementById("periodName").focus();}
-function closePeriodForm(){document.getElementById("periodForm").style.display="none";document.getElementById("periodName").value="";}
+function openPeriodForm(){ document.getElementById("periodForm").style.display="block"; document.getElementById("periodName").focus(); }
+function closePeriodForm(){ document.getElementById("periodForm").style.display="none"; document.getElementById("periodName").value=""; }
 function createPeriod(){
-  let n=document.getElementById("periodName").value.trim();if(!n)return;
+  let n=document.getElementById("periodName").value.trim(); if(!n) return;
   let periods=getPeriods();
-  if(periods[n]){alert("Ye Period is Class me pehle se bana hua hai.");return;}
+  if(periods[n]){ alert("Ye Period is Class me pehle se bana hua hai."); return; }
   periods[n]={month:"",year:"",roll:Array(R).fill(""),mark:{},extra:0};
-  saveDB();closePeriodForm();showPeriods();
+  saveDB(); closePeriodForm(); showPeriods();
 }
-function editPeriod(n){editOld=n;document.getElementById("editName").value=n;document.getElementById("editForm").style.display="block";document.getElementById("editName").focus();}
-function closeEdit(){document.getElementById("editForm").style.display="none";document.getElementById("editName").value="";editOld="";}
+function editPeriod(n){ editOld=n; document.getElementById("editName").value=n; document.getElementById("editForm").style.display="block"; document.getElementById("editName").focus(); }
+function closeEdit(){ document.getElementById("editForm").style.display="none"; document.getElementById("editName").value=""; editOld=""; }
 function saveEdit(){
-  let n=document.getElementById("editName").value.trim();if(!n||!editOld)return;
-  if(n==editOld){closeEdit();return;}
+  let n=document.getElementById("editName").value.trim(); if(!n||!editOld) return;
+  if(n==editOld){ closeEdit(); return; }
   let periods=getPeriods();
-  if(periods[n]){alert("Ye naam pehle se mojood hai.");return;}
-  periods[n]=periods[editOld];delete periods[editOld];
+  if(periods[n]){ alert("Ye naam pehle se mojood hai."); return; }
+  periods[n]=periods[editOld]; delete periods[editOld];
   if(current==editOld) current=n;
-  saveDB();closeEdit();showPeriods();
+  saveDB(); closeEdit(); showPeriods();
 }
 function deletePeriod(n){
   if(!confirm("Delete "+n+"?")) return;
-  delete getPeriods()[n];saveDB();showPeriods();
+  delete getPeriods()[n]; saveDB(); showPeriods();
 }
 function showPeriods(){
-  let p=document.getElementById("periods");p.innerHTML="";
+  let p=document.getElementById("periods"); p.innerHTML="";
   Object.keys(getPeriods()).forEach(function(n){
-    let box=document.createElement("div");box.className="period";
-    let b=document.createElement("button");b.className="pname";b.innerText=n;b.onclick=function(){openPeriod(n);};
-    let e=document.createElement("button");e.className="small edit";e.innerText="Edit";e.onclick=function(q){q.stopPropagation();editPeriod(n);};
-    let d=document.createElement("button");d.className="small delete";d.innerText="Delete";d.onclick=function(q){q.stopPropagation();deletePeriod(n);};
-    box.appendChild(b);box.appendChild(e);box.appendChild(d);p.appendChild(box);
+    let box=document.createElement("div"); box.className="period";
+    let b=document.createElement("button"); b.className="pname"; b.type="button"; b.innerText=n; b.onclick=function(){ openPeriod(n); };
+    let e=document.createElement("button"); e.className="small edit"; e.type="button"; e.innerText="Edit"; e.onclick=function(q){ q.stopPropagation(); editPeriod(n); };
+    let d=document.createElement("button"); d.className="small delete"; d.type="button"; d.innerText="Delete"; d.onclick=function(q){ q.stopPropagation(); deletePeriod(n); };
+    box.appendChild(b); box.appendChild(e); box.appendChild(d); p.appendChild(box);
   });
 }
 function openPeriod(n){
   current=n;
   document.getElementById("periodPage").style.display="none";
   document.getElementById("app").style.display="block";
-  createTable();loadData();
+  createTable(); loadData();
 }
 function goPeriodPage(){
   saveData();
@@ -280,20 +270,19 @@ function goPeriodPage(){
   document.getElementById("periodPage").style.display="block";
   showPeriods();
 }
-function goHome(){saveData();document.getElementById("app").style.display="none";document.getElementById("home").style.display="block";showClasses();}
-
+function goHome(){ saveData(); document.getElementById("app").style.display="none"; document.getElementById("home").style.display="block"; showClasses(); }
 function addStudent(){
-  saveData();let e=getPeriodObj();e.extra=(e.extra||0)+1;if(!e.roll)e.roll=[];
-  let lastNum=-1;for(let i=e.roll.length-1;i>=0;i--){let v=parseInt(e.roll[i]);if(!isNaN(v)){lastNum=v;break;}}
+  saveData(); let e=getPeriodObj(); e.extra=(e.extra||0)+1; if(!e.roll) e.roll=[];
+  let lastNum=-1; for(let i=e.roll.length-1;i>=0;i--){ let v=parseInt(e.roll[i]); if(!isNaN(v)){ lastNum=v; break; } }
   if(lastNum!==-1) e.roll.push(String(lastNum+1)); else e.roll.push("");
-  saveDB();createTable();loadData();let r=R+e.extra-1;let q=document.getElementById("roll"+r);if(q)q.focus();
+  saveDB(); createTable(); loadData(); let r=R+e.extra-1; let q=document.getElementById("roll"+r); if(q) q.focus();
 }
 function deleteStudent(){
-  saveData();let e=getPeriodObj();if(!e.extra){show("Default 50 students delete nahi ho sakte");return;}
-  let r=R+e.extra-1;delete e.roll[r];Object.keys(e.mark).forEach(function(k){if(k.startsWith(r+"_"))delete e.mark[k];});e.extra--;e.roll.length=R+e.extra;saveDB();createTable();loadData();show("Last Student Deleted ✓");
+  saveData(); let e=getPeriodObj(); if(!e.extra){ show("Default 50 students delete nahi ho sakte"); return; }
+  let r=R+e.extra-1; delete e.roll[r]; Object.keys(e.mark).forEach(function(k){ if(k.startsWith(r+"_")) delete e.mark[k]; }); e.extra--; e.roll.length=R+e.extra; saveDB(); createTable(); loadData(); show("Last Student Deleted ✓");
 }
 function createTable(){
-  let n=R+(getPeriodObj()?.extra||0);let x="";
+  let n=R+(getPeriodObj()?.extra||0); let x="";
   for(let r=0;r<n;r++){
     x+="<tr>";
     x+="<td class='roll'>"+"<input class='rollInput' id='roll"+r+"' oninput='checkAutoFill()'>"+"</td>";
@@ -304,24 +293,24 @@ function createTable(){
       x+="<span class='bubble' data-row='"+r+"' data-day='"+d+"' data-value='L' onclick=\"mark("+r+","+d+",'L',this)\">L</span>";
       x+="</div>"+"</td>";
     }
-    x+="<td class='total' id='p"+r+"'>0</td>";x+="<td class='total' id='a"+r+"'>0</td>";x+="<td class='total' id='l"+r+"'>0</td>";x+="</tr>";
+    x+="<td class='total' id='p"+r+"'>0</td>"; x+="<td class='total' id='a"+r+"'>0</td>"; x+="<td class='total' id='l"+r+"'>0</td>"; x+="</tr>";
   }
   document.getElementById("body").innerHTML=x;
 }
 function checkAutoFill(){
-  let first=document.getElementById("roll0");let btn=document.getElementById("autoFillBtn");
-  if(!first||!btn)return;let v=first.value.trim();let num=parseInt(v);
-  if(v!==""&&!isNaN(num)){btn.style.display="inline-block";btn.innerText="↕ Auto Fill "+num+" se "+(num+(R+(getPeriodObj()?.extra||0))-1)+" tak";}else{btn.style.display="none";}
+  let first=document.getElementById("roll0"); let btn=document.getElementById("autoFillBtn");
+  if(!first||!btn) return; let v=first.value.trim(); let num=parseInt(v);
+  if(v!==""&&!isNaN(num)){ btn.style.display="inline-block"; btn.innerText="↕ Auto Fill "+num+" se "+(num+(R+(getPeriodObj()?.extra||0))-1)+" tak"; } else { btn.style.display="none"; }
 }
 function autoFillRolls(){
-  let first=document.getElementById("roll0");let start=parseInt(first.value.trim());if(isNaN(start))return;
+  let first=document.getElementById("roll0"); let start=parseInt(first.value.trim()); if(isNaN(start)) return;
   let n=R+(getPeriodObj()?.extra||0);
-  for(let r=0;r<n;r++){let el=document.getElementById("roll"+r);if(el)el.value=String(start+r);}
-  saveData();document.getElementById("autoFillBtn").style.display="none";show("Roll No. Auto Fill ho gaya ✓ "+start+" se "+(start+n-1)+" tak");
+  for(let r=0;r<n;r++){ let el=document.getElementById("roll"+r); if(el) el.value=String(start+r); }
+  saveData(); document.getElementById("autoFillBtn").style.display="none"; show("Roll No. Auto Fill ho gaya ✓ "+start+" se "+(start+n-1)+" tak");
 }
-function mark(r,d,v,e){let obj=getPeriodObj();if(!obj.mark)obj.mark={};let k=r+"_"+d;if(obj.mark[k]===v){delete obj.mark[k];e.classList.remove("selected");}else{obj.mark[k]=v;document.querySelectorAll(".bubble[data-row='"+r+"'][data-day='"+d+"']").forEach(function(x){x.classList.remove("selected");});e.classList.add("selected");}totals(r);saveDB();}
-function totals(r){let c={P:0,A:0,L:0};let obj=getPeriodObj();for(let d=1;d<=D;d++){let v=obj.mark[r+"_"+d];if(v)c[v]++;}let p=document.getElementById("p"+r);let a=document.getElementById("a"+r);let l=document.getElementById("l"+r);if(p)p.innerText=c.P;if(a)a.innerText=c.A;if(l)l.innerText=c.L;}
-function monthNo(){let m=(document.getElementById("month").value||"").toLowerCase().trim();let a={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,december:11,dec:11};return a[m]??-1;}
-function sundays(){let m=monthNo();let y=parseInt(document.getElementById("year").value);let n=R+(getPeriodObj()?.extra||0);for(let d=1;d<=D;d++){let s=false;if(m>=0&&y){let z=new Date(y,m,d);if(z.getMonth()==m && z.getDay()==0)s=true;}let h=document.getElementById("head"+d);if(!h)continue;h.classList.toggle("sundayHeader",s);h.innerHTML=s?d+"<span class='sun'>Sunday</span>":d;for(let r=0;r<n;r++){let c=document.getElementById("cell"+r+"_"+d);if(c)c.classList.toggle("sundayCell",s);}}}
-function saveData(){if(!current||!currentClass)return;let obj=getPeriodObj();obj.month=document.getElementById("month").value;obj.year=document.getElementById("year").value;let n=R+(obj.extra||0);if(!obj.roll)obj.roll=[];for(let r=0;r<n;r++){let e=document.getElementById("roll"+r);if(e)obj.roll[r]=e.value;}saveDB();sundays();show("Saved ✓");}
-function loadData(){let x=getPeriodObj()||{};document.getElementById("month").value=x.month||"";document.getElementById("year").value=x.year||"";let n=R+(x.extra||0);if(!x.roll)x.roll=[];for(let r=0;r<n;r++){let e=document.getElementB
+function mark(r,d,v,e){ let obj=getPeriodObj(); if(!obj.mark) obj.mark={}; let k=r+"_"+d; if(obj.mark[k]===v){ delete obj.mark[k]; e.classList.remove("selected"); } else { obj.mark[k]=v; document.querySelectorAll(".bubble[data-row='"+r+"'][data-day='"+d+"']").forEach(function(x){ x.classList.remove("selected"); }); e.classList.add("selected"); } totals(r); saveDB(); }
+function totals(r){ let c={P:0,A:0,L:0}; let obj=getPeriodObj(); for(let d=1;d<=D;d++){ let v=obj.mark[r+"_"+d]; if(v) c[v]++; } let p=document.getElementById("p"+r); let a=document.getElementById("a"+r); let l=document.getElementById("l"+r); if(p) p.innerText=c.P; if(a) a.innerText=c.A; if(l) l.innerText=c.L; }
+function monthNo(){ let m=(document.getElementById("month").value||"").toLowerCase().trim(); let a={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,december:11,dec:11}; return a[m]??-1; }
+function sundays(){ let m=monthNo(); let y=parseInt(document.getElementById("year").value); if(!current||!currentClass) return; let n=R+(getPeriodObj()?.extra||0); for(let d=1;d<=D;d++){ let s=false; if(m>=0&&y){ let z=new Date(y,m,d); if(z.getMonth()==m && z.getDay()==0) s=true; } let h=document.getElementById("head"+d); if(!h) continue; h.classList.toggle("sundayHeader",s); h.innerHTML=s?d+"<span class='sun'>Sunday</span>":d; for(let r=0;r<n;r++){ let c=document.getElementById("cell"+r+"_"+d); if(c) c.classList.toggle("sundayCell",s); } } }
+function saveData(){ if(!current||!currentClass) return; let obj=getPeriodObj(); obj.month=document.getElementById("month").value; obj.year=document.getElementById("year").value; let n=R+(obj.extra||0); if(!obj.roll) obj.roll=[]; for(let r=0;r<n;r++){ let e=document.getElementById("roll"+r); if(e) obj.roll[r]=e.value; } saveDB(); sundays(); show("Saved ✓"); }
+function loadData(){ let x=getPeriodObj()||{}; document.getElementById("month").value=x.month||""; document.getElementById("year").value=x.year||""; let 
