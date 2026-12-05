@@ -1,109 +1,147 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html>
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#173b67">
-  <meta name="description" content="GCT Kohat Student Attendance">
-  <title>GCT Kohat Attendance</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icons/icon-192.png">
-  <style>
-    :root{font-family:Arial, sans-serif;color:#172b4d;background:#f3f6fb}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh}
-    header{background:#173b67;color:#fff;padding:26px 18px 30px;border-radius:0 0 24px 24px}
-    header .tag{opacity:.85;font-size:13px;letter-spacing:1px}
-    h1{margin:8px 0 5px;font-size:25px}
-    header p{margin:0;opacity:.9}
-    main{max-width:720px;margin:20px auto;padding:0 15px}
-    .card{background:#fff;border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 5px 20px #18385c12}
-    .status{display:flex;align-items:center;gap:10px;font-weight:700}
-    .dot{width:11px;height:11px;border-radius:50%;background:#d97706;display:inline-block}
-    .muted{color:#61718a;line-height:1.55;font-size:14px}
-    .notice{background:#fff7e6;border:1px solid #f5d28b;padding:13px;border-radius:12px;color:#79520a;font-size:14px;line-height:1.5}
-    button{border:0;border-radius:12px;background:#173b67;color:white;padding:13px 18px;font-weight:700;font-size:15px}
-    footer{text-align:center;color:#7a8799;font-size:12px;padding:24px}
-    code{overflow-wrap:anywhere}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student Attendance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyDdrG17b-3utvyKtz5tsEA5JhiTf_1H91Q",
+  authDomain: "attendance-2bfb4.firebaseapp.com",
+  projectId: "attendance-2bfb4",
+  storageBucket: "attendance-2bfb4.firebasestorage.app",
+  messagingSenderId: "972510122359",
+  appId: "1:972510122359:web:abc2bc6c787bd9d64c1172"
+};
+try{ initializeApp(firebaseConfig); console.log("Firebase initialized"); }catch(e){ console.log(e); }
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font-family:Arial,sans-serif;background:linear-gradient(135deg,#e8f8ef,#ffffff,#eaf8f1);min-height:100vh}
+.home{min-height:95vh;text-align:center;padding:22px 12px;border:1px solid #198754;border-radius:28px;background:linear-gradient(145deg,#e8faf0,#fff);box-shadow:0 8px 25px rgba(25,135,84,.16)}
+.welcome{font-size:24px;letter-spacing:3px;color:#356b57;font-weight:bold;margin:25px 0 38px}
+.logo{font-size:42px;margin-bottom:10px}
+.home h1{font-size:29px;line-height:1.3;color:#18395d;margin:0;font-weight:800}
+.home h2{font-size:30px;color:#198754;margin:5px 0;font-weight:800}
+.extra{margin:25px auto 0;width:85%;max-width:430px;height:38px;border:0;border-bottom:1px solid #7ab89b;outline:0;text-align:center;background:transparent;font-size:16px;color:#356b57}
+.line{width:75%;max-width:420px;height:18px;margin:5px auto 40px;position:relative}
+.line:before{content:"";position:absolute;left:0;right:0;top:8px;height:1px;background:#7ab89b}
+.line:after{content:"◆";position:absolute;left:50%;top:-3px;transform:translateX(-50%);color:#45ad78;background:#f7fcf9;padding:0 12px}
+button{cursor:pointer;border:0;border-radius:7px;padding:10px 15px;color:white;font-weight:bold;margin:4px}
+button:active{transform:scale(.97)}
+.add{background:#20b873;padding:16px 42px;font-size:18px;border-radius:35px}
+.create,.save,.edit{background:#198754}
+.cancel,.back{background:#666}
+.pdf{background:#0d6efd}
+.clear,.delete{background:#dc3545}
+.period{display:flex;align-items:center;gap:3px;background:white;margin:12px auto;padding:8px;border-radius:12px;width:92%;max-width:450px;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.pname{flex:1;background:white;color:#198754;font-size:18px;text-align:left}
+.small{padding:8px 10px;font-size:12px}
+.periodForm{margin:20px auto;width:92%;max-width:420px;background:white;padding:15px;border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.1)}
+.periodForm input{width:100%;height:42px;text-align:center;margin-bottom:8px}
+.made{margin-top:75px;color:#777;font-size:15px}
+.controls{background:linear-gradient(145deg,#fff,#f0faf5);padding:8px;border-radius:12px;text-align:center;box-shadow:0 3px 12px rgba(25,135,84,.08)}
+.controls button{padding:10px 15px}
+input{width:125px;height:36px;padding:6px;border:1px solid #999;border-radius:6px}
+.status{text-align:center;font-weight:bold;min-height:22px;color:#198754}
+.box{overflow:auto;background:white;border:1px solid #777;border-radius:8px;box-shadow:0 3px 12px rgba(0,0,0,.06)}
+table{border-collapse:collapse;min-width:2700px;width:max-content}
+th,td{border:1px solid #777;text-align:center;padding:3px}
+th{background:#d9f0e2;font-size:12px;height:40px}
+.roll{width:90px;min-width:90px;position:sticky;left:0;z-index:5;background:#d9f0e2}
+.rollInput{width:78px;height:27px;text-align:center}
+.cell{width:75px;min-width:75px;height:47px}
+.bubbles{display:flex;justify-content:center;align-items:center;gap:5px;height:100%;width:100%}
+.bubble{width:22px;height:22px;min-width:22px;border-radius:50%;border:1px solid #555;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;background:#fff;color:#333;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.bubble:active{transform:scale(.92)}
+.bubble.selected{background:#198754;color:white;border-color:#198754;box-shadow:0 2px 5px rgba(25,135,84,.3)}
+.total{width:55px;min-width:55px;background:#f8f8f8;font-size:11px;font-weight:bold}
+.sundayHeader{background:#ffe0e0!important;color:#b00000!important}
+.sundayCell{background:#fff5f5!important}
+.sun{display:block;font-size:8px;color:#b00000;font-weight:bold}
+.note{text-align:center;background:white;padding:8px;margin-top:7px;font-size:12px;border-radius:8px}
+</style>
 </head>
 <body>
-  <header>
-    <div class="tag">GCT KOHAT</div>
-    <h1>Student Attendance</h1>
-    <p>Installable attendance app starter</p>
-  </header>
-  <main>
-    <section class="card">
-      <div class="status"><span class="dot" id="statusDot"></span><span id="firebaseStatus">Checking Firebase setup…</span></div>
-      <p class="muted" id="statusMessage">This page will show whether the web app configuration has been added correctly.</p>
-    </section>
-    <section class="card">
-      <h2>Welcome</h2>
-      <p class="muted">Your GCT Kohat Attendance app foundation is uploaded-ready. The Firebase web configuration is required before connecting this app to your project.</p>
-      <div class="notice"><strong>Important:</strong> This starter package sets up the website, PWA installation files, icons, and automatic Firebase Hosting deployment. It does not yet save student attendance records. Attendance roles, classes, student lists, and marking rules must be added to the next app version.</div>
-    </section>
-    <section class="card">
-      <h3>Install this app</h3>
-      <p class="muted">After the site is deployed and opened in Chrome, use Chrome menu ⋮ → Add to Home screen / Install app (the wording may vary).</p>
-      <button id="installBtn" hidden>Install app</button>
-    </section>
-  </main>
-  <footer>GCT Kohat • Attendance</footer>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDdrG17b-3utvyKtz5tsEA5JhiTf_1H91Q",
-      authDomain: "attendance-2bfb4.firebaseapp.com",
-      projectId: "attendance-2bfb4",
-      storageBucket: "attendance-2bfb4.firebasestorage.app",
-      messagingSenderId: "972510122359",
-      appId: "1:972510122359:web:abc2bc6c787bd9d64c1172"
-    };
-
-    const status = document.getElementById("firebaseStatus");
-    const message = document.getElementById("statusMessage");
-    const dot = document.getElementById("statusDot");
-    const hasPlaceholders = Object.values(firebaseConfig).some(v => String(v).includes("PASTE_"));
-
-    if (hasPlaceholders) {
-      status.textContent = "Firebase configuration not added yet";
-      message.textContent = "Open index.html in GitHub and replace the PASTE_ values with your own Firebase Web App configuration.";
-    } else {
-      try {
-        initializeApp(firebaseConfig);
-        status.textContent = "Firebase app initialized";
-        message.textContent = "The web app configuration was loaded. This confirms SDK initialization only; Authentication and Firestore features are not configured in this starter.";
-        dot.style.background = "#16a34a";
-      } catch (error) {
-        status.textContent = "Firebase setup error";
-        message.textContent = error.message;
-        dot.style.background = "#dc2626";
-      }
-    }
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(err => console.error("Service worker:", err));
-      });
-    }
-
-    let installPrompt;
-    const installBtn = document.getElementById("installBtn");
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
-      installPrompt = event;
-      installBtn.hidden = false;
-    });
-    installBtn.addEventListener("click", async () => {
-      if (!installPrompt) return;
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-      installPrompt = null;
-      installBtn.hidden = true;
-    });
-  </script>
+<div id="home" class="home">
+<div class="welcome">WELCOME</div>
+<div class="logo">🎓</div>
+<h1>GOVERNMENT COLLEGE<br>OF TECHNOLOGY</h1>
+<h2>KOHAT</h2>
+<input id="extra" class="extra" placeholder="">
+<div class="line"></div>
+<button class="add" onclick="openPeriodForm()">＋ ADD PERIOD</button>
+<div id="periodForm" class="periodForm" style="display:none">
+<input id="periodName" placeholder="Enter Period Name">
+<button class="create" onclick="createPeriod()">CREATE</button>
+<button class="cancel" onclick="closePeriodForm()">CANCEL</button>
+</div>
+<div id="editForm" class="periodForm" style="display:none">
+<input id="editName" placeholder="New Period Name">
+<button class="create" onclick="saveEdit()">SAVE NAME</button>
+<button class="cancel" onclick="closeEdit()">CANCEL</button>
+</div>
+<div id="periods"></div>
+<div class="made">Made by SYABI</div>
+</div>
+<div id="app" style="display:none">
+<div class="controls">
+<button class="back" onclick="goHome()">← Periods</button>
+<input id="month" placeholder="Month">
+<input id="year" type="number" placeholder="Year">
+<button class="save" onclick="saveData()">Save</button>
+<button class="pdf" onclick="makePDF()">Save PDF</button>
+<button class="clear" onclick="clearData()">Clear</button>
+</div>
+<div id="status" class="status"></div>
+<div class="box">
+<table>
+<thead>
+<tr>
+<th class="roll">S. Roll No.</th>
+<script>for(let d=1;d<=31;d++){document.write('<th id="head'+d+'">'+d+'</th>');}</script>
+<th class="total">P Total</th><th class="total">A Total</th><th class="total">L Total</th>
+</tr>
+</thead>
+<tbody id="body"></tbody>
+</table>
+</div>
+<div style="text-align:center">
+<button class="add" onclick="addStudent()">＋ Add Student</button>
+<button class="delete" onclick="deleteStudent()">− Delete Student</button>
+</div>
+<div class="note"><b>P</b> Present &nbsp;|&nbsp; <b>A</b> Absent &nbsp;|&nbsp; <b>L</b> Leave &nbsp;|&nbsp; <span style="color:#b00000">Sunday = چھٹی</span></div>
+</div>
+<script>
+const R=50;const D=31;const STORE="GCT_PERIOD_DATA";let current="";let editOld="";let db={};
+try{db=JSON.parse(localStorage.getItem(STORE)||"{}");}catch(e){db={};}
+function saveDB(){localStorage.setItem(STORE,JSON.stringify(db));}
+function show(x){let s=document.getElementById("status");s.innerText=x;setTimeout(function(){s.innerText="";},2000);}
+function openPeriodForm(){document.getElementById("periodForm").style.display="block";document.getElementById("periodName").focus();}
+function closePeriodForm(){document.getElementById("periodForm").style.display="none";document.getElementById("periodName").value="";}
+function createPeriod(){let n=document.getElementById("periodName").value.trim();if(!n)return;if(db[n]){alert("Ye Period pehle se bana hua hai.");return;}db[n]={month:"",year:"",roll:Array(R).fill(""),mark:{},extra:0};saveDB();closePeriodForm();showPeriods();}
+function editPeriod(n){editOld=n;document.getElementById("editName").value=n;document.getElementById("editForm").style.display="block";document.getElementById("editName").focus();}
+function closeEdit(){document.getElementById("editForm").style.display="none";document.getElementById("editName").value="";editOld="";}
+function saveEdit(){let n=document.getElementById("editName").value.trim();if(!n||!editOld)return;if(n==editOld){closeEdit();return;}if(db[n]){alert("Ye naam pehle se mojood hai.");return;}db[n]=db[editOld];delete db[editOld];if(current==editOld)current=n;saveDB();closeEdit();showPeriods();}
+function deletePeriod(n){let old=document.getElementById("periodDeleteBox");if(old)old.remove();let x=document.createElement("div");x.id="periodDeleteBox";x.className="periodForm";x.innerHTML="<b>Delete "+n+"?</b><br>"+"<button class='delete' id='yesDelete'>DELETE</button>"+"<button class='cancel' id='noDelete'>CANCEL</button>";document.getElementById("periods").prepend(x);document.getElementById("yesDelete").onclick=function(){delete db[n];saveDB();x.remove();showPeriods();};document.getElementById("noDelete").onclick=function(){x.remove();};}
+function showPeriods(){let p=document.getElementById("periods");p.innerHTML="";Object.keys(db).forEach(function(n){let box=document.createElement("div");box.className="period";let b=document.createElement("button");b.className="pname";b.innerText=n;b.onclick=function(){openPeriod(n);};let e=document.createElement("button");e.className="small edit";e.innerText="Edit";e.onclick=function(q){q.stopPropagation();editPeriod(n);};let d=document.createElement("button");d.className="small delete";d.innerText="Delete";d.onclick=function(q){q.stopPropagation();deletePeriod(n);};box.appendChild(b);box.appendChild(e);box.appendChild(d);p.appendChild(box);});}
+function openPeriod(n){current=n;document.getElementById("home").style.display="none";document.getElementById("app").style.display="block";createTable();loadData();}
+function goHome(){saveData();document.getElementById("app").style.display="none";document.getElementById("home").style.display="block";showPeriods();}
+function addStudent(){saveData();let e=db[current];e.extra=(e.extra||0)+1;if(!e.roll)e.roll=[];e.roll.push("");saveDB();createTable();loadData();let r=R+e.extra-1;let q=document.getElementById("roll"+r);if(q)q.focus();}
+function deleteStudent(){saveData();let e=db[current];if(!e.extra){show("Default 50 students delete nahi ho sakte");return;}let r=R+e.extra-1;delete e.roll[r];Object.keys(e.mark).forEach(function(k){if(k.startsWith(r+"_"))delete e.mark[k];});e.extra--;e.roll.length=R+e.extra;saveDB();createTable();loadData();show("Last Student Deleted ✓");}
+function createTable(){let n=R+(db[current]?.extra||0);let x="";for(let r=0;r<n;r++){x+="<tr>";x+="<td class='roll'>"+"<input class='rollInput' id='roll"+r+"'>"+"</td>";for(let d=1;d<=D;d++){x+="<td class='cell' id='cell"+r+"_"+d+"'>"+"<div class='bubbles'>";x+="<span class='bubble' data-row='"+r+"' data-day='"+d+"' data-value='P' onclick=\"mark("+r+","+d+",'P',this)\">P</span>";x+="<span class='bubble' data-row='"+r+"' data-day='"+d+"' data-value='A' onclick=\"mark("+r+","+d+",'A',this)\">A</span>";x+="<span class='bubble' data-row='"+r+"' data-day='"+d+"' data-value='L' onclick=\"mark("+r+","+d+",'L',this)\">L</span>";x+="</div>"+"</td>";}x+="<td class='total' id='p"+r+"'>0</td>";x+="<td class='total' id='a"+r+"'>0</td>";x+="<td class='total' id='l"+r+"'>0</td>";x+="</tr>";}document.getElementById("body").innerHTML=x;}
+function mark(r,d,v,e){if(!db[current].mark)db[current].mark={};let k=r+"_"+d;if(db[current].mark[k]===v){delete db[current].mark[k];e.classList.remove("selected");}else{db[current].mark[k]=v;document.querySelectorAll(".bubble[data-row='"+r+"'][data-day='"+d+"']").forEach(function(x){x.classList.remove("selected");});e.classList.add("selected");}totals(r);saveDB();}
+function totals(r){let c={P:0,A:0,L:0};for(let d=1;d<=D;d++){let v=db[current].mark[r+"_"+d];if(v)c[v]++;}let p=document.getElementById("p"+r);let a=document.getElementById("a"+r);let l=document.getElementById("l"+r);if(p)p.innerText=c.P;if(a)a.innerText=c.A;if(l)l.innerText=c.L;}
+function monthNo(){let m=(document.getElementById("month").value||"").toLowerCase().trim();let a={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,december:11,dec:11};return a[m]??-1;}
+function sundays(){let m=monthNo();let y=parseInt(document.getElementById("year").value);let n=R+(db[current]?.extra||0);for(let d=1;d<=D;d++){let s=false;if(m>=0&&y){let z=new Date(y,m,d);if(z.getMonth()==m && z.getDay()==0)s=true;}let h=document.getElementById("head"+d);if(!h)continue;h.classList.toggle("sundayHeader",s);h.innerHTML=s?d+"<span class='sun'>Sunday</span>":d;for(let r=0;r<n;r++){let c=document.getElementById("cell"+r+"_"+d);if(c)c.classList.toggle("sundayCell",s);}}}
+function saveData(){if(!current)return;db[current].month=document.getElementById("month").value;db[current].year=document.getElementById("year").value;let n=R+(db[current].extra||0);if(!db[current].roll)db[current].roll=[];for(let r=0;r<n;r++){let e=document.getElementById("roll"+r);if(e)db[current].roll[r]=e.value;}saveDB();sundays();show("Saved ✓");}
+function loadData(){let x=db[current]||{};document.getElementById("month").value=x.month||"";document.getElementById("year").value=x.year||"";let n=R+(x.extra||0);if(!x.roll)x.roll=[];for(let r=0;r<n;r++){let e=document.getElementById("roll"+r);if(e)e.value=x.roll[r]||"";}if(!x.mark)x.mark={};Object.entries(x.mark).forEach(function(a){let k=a[0];let v=a[1];let z=k.split("_");let r=parseInt(z[0]);let d=parseInt(z[1]);let b=document.querySelector(".bubble[data-row='"+r+"'][data-day='"+d+"'][data-value='"+v+"']");if(b)b.classList.add("selected");totals(r);});sundays();}
+function clearData(){let q=db[current].extra||0;db[current]={month:"",year:"",roll:Array(R+q).fill(""),mark:{},extra:q};saveDB();createTable();loadData();show("All Attendance Cleared ✓");}
+document.getElementById("month").oninput=sundays;document.getElementById("year").oninput=sundays;
+async function makePDF(){saveData();if(!window.jspdf){alert("PDF library load nahi hui. Internet ON karein.");return;}let doc=new window.jspdf.jsPDF("l","mm","a4");let n=R+(db[current].extra||0);doc.setFillColor(245,249,255);doc.rect(0,0,297,210,"F");doc.setFillColor(25,135,84);doc.rect(0,0,297,22,"F");doc.setTextColor(255,255,255);doc.setFontSize(17);doc.text("STUDENT ATTENDANCE",148,9,{align:"center"});doc.setFontSize(10);doc.text("1st Year Electrical GCT Kohat",148,16,{align:"center"});doc.setFillColor(235,245,255);doc.roundedRect(5,25,287,9,2,2,"F");doc.setTextColor(25,70,100);doc.setFontSize(8);doc.text("Period: "+current+"    Month: "+db[current].month+"    Year: "+db[current].year,10,31);let x=5;let y=40;let rh=6;let rw=20;let dw=7.7;let tw=9;function pdfHeader(){doc.setFillColor(25,135,84);doc.setTextColor(255,255,255);doc.setFontSize(5);doc.rect(x,y,rw,rh,"F");doc.text("Roll No.",x+rw/2,y+4,{align:"center"});for(let d=1;d<=31;d++){let q=x+rw+(d-1)*dw;let month=monthNo();let year=parseInt(db[current].year);let isSunday=false;if(month>=0 && year){let dateObj=new Date(year,month,d);if(dateObj.getMonth()==month && dateObj.getDay()==0){isSunday=true;}}if(isSunday){doc.setFillColor(190,70,70);}else{doc.setFillColor(25,135,84);}doc.rect(q,y,dw,rh,"F");doc.setTextColor(255,255,255);doc.text(""+d,q+dw/2,y+4,{align:"center"});}let q=x+rw+31*dw;["P","A","L"].forEach(function(v,i){doc.setFillColor(25,135,84);doc.rect(q+i*tw,y,tw,rh,"F");doc.setTextColor(255,255,255);doc.text(v,q+i*tw+tw/2,y+4,{align:"center"});});}pdfHeader();for(let r=0;r<n;r++){if(y+rh*2>195){doc.addPage("l","mm","a4");doc.setFillColor(245,249,255);doc.rect(0,0,297,210,"F");y=10;pdfHeader();}let yy=y+rh;if(r%2===0){doc.setFillColor(247,252,249);}else{doc.setFillColor(255,255,255);}doc.setTextColor(0,0,0);doc.rect(x,yy,rw,rh,"F");doc.setFontSize(5);doc.text(db[current].roll[r]||"",x+rw/2,yy+4,{align:"center"});for(let d=1;d<=31;d++){let q=x+rw+(d-1)*dw;doc.rect(q,yy,dw,rh);let v=db[current].mark[r+"_"+d]||"";if(v){doc.setFontSize(6);doc.text(v,q+dw/2,yy+4,{align:"center"});}}let q=x+rw+31*dw;["p","a","l"].forEach(function(v,i){doc.rect(q+i*tw,yy,tw,rh);doc.setFontSize(6);doc.text(document.getElementById(v+r).innerText,q+i*tw+tw/2,yy+4,{align:"center"});});y=yy;}let blob=doc.output("blob");let file=new File([blob],(current||"Attendance")+"_Attendance.pdf",{type:"application/pdf"});if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){try{await navigator.share({title:"Student Attendance",text:"Student Attendance PDF",files:[file]});show("PDF Share/Save opened ✓");return;}catch(e){}}let url=URL.createObjectURL(blob);let a=document.createElement("a");a.href=url;a.download=(current||"Attendance")+"_Attendance.pdf";a.style.display="none";document.body.appendChild(a);try{a.click();}catch(e){}document.body.removeChild(a);setTimeout(function(){window.open(url,"_blank");setTimeout(function(){URL.revokeObjectURL(url);},60000);},500);show("PDF Ready ✓");}
+showPeriods();
+</script>
 </body>
 </html>
