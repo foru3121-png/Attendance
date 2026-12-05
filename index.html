@@ -54,15 +54,13 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 
-    // Firebase Console → Project settings → Your apps → Web app → SDK setup.
-    // Replace every placeholder below with the exact values from your Firebase web app.
     const firebaseConfig = {
-      apiKey: "PASTE_API_KEY_HERE",
-      authDomain: "college-ataindes.firebaseapp.com",
-      projectId: "college-ataindes",
-      storageBucket: "PASTE_STORAGE_BUCKET_HERE",
-      messagingSenderId: "PASTE_MESSAGING_SENDER_ID_HERE",
-      appId: "PASTE_APP_ID_HERE"
+      apiKey: "AIzaSyDdrG17b-3utvyKtz5tsEA5JhiTf_1H91Q",
+      authDomain: "attendance-2bfb4.firebaseapp.com",
+      projectId: "attendance-2bfb4",
+      storageBucket: "attendance-2bfb4.firebasestorage.app",
+      messagingSenderId: "972510122359",
+      appId: "1:972510122359:web:abc2bc6c787bd9d64c1172"
     };
 
     const status = document.getElementById("firebaseStatus");
@@ -72,7 +70,7 @@
 
     if (hasPlaceholders) {
       status.textContent = "Firebase configuration not added yet";
-      message.textContent = "Open index.html in GitHub and replace the PASTE_ values with your own Firebase Web App configuration. Keep projectId as college-ataindes only if that is your actual Firebase project ID.";
+      message.textContent = "Open index.html in GitHub and replace the PASTE_ values with your own Firebase Web App configuration.";
     } else {
       try {
         initializeApp(firebaseConfig);
