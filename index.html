@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Student Attendance</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:10px;font-family:Arial,sans-serif;background:linear-gradient(135deg,#e8f8ef,#fff,#eaf8f1);min-height:100vh;color:#18395d}
@@ -17,7 +18,11 @@ input{height:38px;padding:7px;border:1px solid #999;border-radius:6px;max-width:
 .collegeEdit{display:block;width:90%;max-width:440px;min-height:42px;max-height:116px;height:42px;text-align:center;font-size:18px;font-weight:bold;color:#356b57;margin:12px auto;padding:8px 10px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-y:auto;resize:none;background:transparent;border:1px solid #9bcbb0;border-radius:8px}
 .line{width:75%;height:1px;background:#7ab89b;margin:22px auto}
 .add{background:#20b873;padding:13px 25px;border-radius:30px;font-size:16px}
-.create,.save,.edit{background:#198754}.cancel,.back{background:#666}.pdf{background:#0d6efd}.clear,.delete{background:#dc3545}.auto{background:#0d6efd}
+.create,.save,.edit{background:#198754}
+.cancel,.back{background:#666}
+.pdf{background:#0d6efd}
+.clear,.delete{background:#dc3545}
+.auto{background:#0d6efd}
 .card{display:flex;align-items:center;gap:4px;background:white;margin:10px auto;padding:8px;border-radius:12px;width:96%;max-width:500px;box-shadow:0 3px 10px #0001}
 .cardName{flex:1;background:white;color:#198754;font-size:17px;text-align:left}
 .form{margin:15px auto;width:95%;max-width:420px;background:white;padding:14px;border-radius:12px;box-shadow:0 3px 12px #0002}
@@ -32,37 +37,51 @@ table{border-collapse:collapse;min-width:2700px;width:max-content}
 th,td{border:1px solid #777;text-align:center;padding:3px;position:relative}
 th{background:#d9f0e2;font-size:12px;height:40px}
 .roll{width:100px;min-width:100px;position:sticky;left:0;z-index:5;background:#d9f0e2;overflow:visible}
-.rollInput{width:58px;height:28px;text-align:center;padding:3px;font-size:12px}.autoInline{position:absolute;left:64px;top:7px;z-index:30;padding:7px 9px;font-size:10px;margin:0;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3);border:1px solid #fff;border-radius:7px}
+.rollInput{width:58px;height:28px;text-align:center;padding:3px;font-size:12px}
+.autoInline{position:absolute;left:64px;top:7px;z-index:30;padding:7px 9px;font-size:10px;margin:0;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3);border:1px solid #fff;border-radius:7px}
 .cell{width:75px;min-width:75px;height:47px}
 .bubbles{display:flex;justify-content:center;align-items:center;gap:5px;height:100%;width:100%}
 .bubble{width:22px;height:22px;min-width:22px;border-radius:50%;border:1px solid #555;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;background:#fff;color:#333;cursor:pointer;user-select:none}
 .bubble.selected{background:#198754;color:white;border-color:#198754}
 .total{width:55px;min-width:55px;background:#f8f8f8;font-size:11px;font-weight:bold}
-.sundayHeader{background:#ffe0e0!important;color:#b00000!important}.sundayCell{background:#fff5f5!important}
+.sundayHeader{background:#ffe0e0!important;color:#b00000!important}
+.sundayCell{background:#fff5f5!important}
 .sun{display:block;font-size:8px;color:#b00000;font-weight:bold}
 .note{text-align:center;background:white;padding:8px;margin-top:7px;font-size:12px;border-radius:8px}
 .rowActions{text-align:center}
+
+.modalShade{position:fixed;inset:0;background:rgba(9,25,48,.62);display:none;align-items:center;justify-content:center;padding:18px;z-index:9999;backdrop-filter:blur(4px)}
+.appModal{width:min(100%,370px);background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 18px 55px #001b3b55;animation:popIn .2s ease}
+.modalHead{background:linear-gradient(120deg,#1456a0,#12a879);color:#fff;padding:17px 18px;text-align:center;font-size:16px;font-weight:900;letter-spacing:.4px}
+.modalBody{padding:22px 20px 12px;text-align:center;color:#25415f;font-size:15px;line-height:1.55;white-space:pre-wrap}
+.modalActions{display:flex;justify-content:center;gap:10px;padding:12px 18px 20px}
+.modalActions button{min-width:105px;margin:0;padding:11px 17px;border-radius:10px}
+.modalOk{background:linear-gradient(120deg,#1477d4,#13a879)}
+.modalCancel{background:#e9eef5;color:#30445d}
+@keyframes popIn{from{transform:translateY(10px) scale(.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 </style>
 </head>
 <body>
 
-<!-- Direct opening screen: Attendance home (no separate starter/splash page) -->
 <div id="home" class="home">
   <div class="logo">🎓</div>
   <h1>STUDENT ATTENDANCE</h1>
   <textarea id="collegeName" class="collegeEdit" rows="1" placeholder="Enter College Name"></textarea>
   <div class="line"></div>
   <button class="add" onclick="openClassForm()">＋ ADD CLASS</button>
+
   <div id="classForm" class="form" style="display:none">
     <input id="className" placeholder="Enter Class Name">
     <button class="create" onclick="createClass()">CREATE CLASS</button>
     <button class="cancel" onclick="closeClassForm()">CANCEL</button>
   </div>
+
   <div id="classEditForm" class="form" style="display:none">
     <input id="classEditName" placeholder="Edit Class Name">
     <button class="create" onclick="saveClassEdit()">SAVE NAME</button>
     <button class="cancel" onclick="closeClassEdit()">CANCEL</button>
   </div>
+
   <div id="classes"></div>
   <div class="made">Made by SYABI</div>
 </div>
@@ -72,16 +91,19 @@ th{background:#d9f0e2;font-size:12px;height:40px}
   <h1 id="selectedClassTitle">CLASS</h1>
   <div class="line"></div>
   <button class="add" onclick="openPeriodForm()">＋ ADD PERIOD</button>
+
   <div id="periodForm" class="form" style="display:none">
     <input id="periodName" placeholder="Enter Period Name">
     <button class="create" onclick="createPeriod()">CREATE PERIOD</button>
     <button class="cancel" onclick="closePeriodForm()">CANCEL</button>
   </div>
+
   <div id="periodEditForm" class="form" style="display:none">
     <input id="periodEditName" placeholder="Edit Period Name">
     <button class="create" onclick="savePeriodEdit()">SAVE NAME</button>
     <button class="cancel" onclick="closePeriodEdit()">CANCEL</button>
   </div>
+
   <div id="periods"></div>
 </div>
 
@@ -94,76 +116,588 @@ th{background:#d9f0e2;font-size:12px;height:40px}
     <button class="pdf" onclick="makePDF()">Save PDF</button>
     <button class="clear" onclick="clearData()">Clear</button>
   </div>
+
   <div id="status" class="status"></div>
+
   <div class="box">
     <table>
-      <thead><tr>
-        <th class="roll">Roll No.</th>
-        <script>for(let d=1;d<=31;d++)document.write('<th id="head'+d+'">'+d+'</th>');</script>
-        <th class="total">P Total</th><th class="total">A Total</th><th class="total">L Total</th>
-      </tr></thead>
+      <thead>
+        <tr>
+          <th class="roll">Roll No.</th>
+          <script>
+            for(let d=1;d<=31;d++){
+              document.write('<th id="head'+d+'">'+d+'</th>');
+            }
+          </script>
+          <th class="total">P Total</th>
+          <th class="total">A Total</th>
+          <th class="total">L Total</th>
+        </tr>
+      </thead>
       <tbody id="body"></tbody>
     </table>
   </div>
+
   <div class="rowActions">
     <button class="add" onclick="addStudent()">＋ Add Student</button>
     <button class="delete" onclick="deleteStudent()">− Delete Student</button>
   </div>
-  <div class="note"><b>P</b> Present &nbsp;|&nbsp; <b>A</b> Absent &nbsp;|&nbsp; <b>L</b> Leave &nbsp;|&nbsp; <span style="color:#b00000">Sunday = چھٹی</span></div>
+
+  <div class="note">
+    <b>P</b> Present &nbsp;|&nbsp;
+    <b>A</b> Absent &nbsp;|&nbsp;
+    <b>L</b> Leave &nbsp;|&nbsp;
+    <span style="color:#b00000">Sunday = چھٹی</span>
+  </div>
 </div>
 
 <script>
 const DEFAULT_ROWS=50, DAYS=31, STORE="GCT_ATTENDANCE_V2";
-let data={classes:{}}, currentClass="", currentPeriod="", editClassOld="", editPeriodOld="";
-try{const saved=JSON.parse(localStorage.getItem(STORE)||"null");if(saved)data=saved;}catch(e){}
+
+let data={classes:{}};
+let currentClass="", currentPeriod="", editClassOld="", editPeriodOld="";
+
+try{
+  const saved=JSON.parse(localStorage.getItem(STORE)||"null");
+  if(saved)data=saved;
+}catch(e){}
+
 if(!data.classes)data.classes={};
-function persist(){localStorage.setItem(STORE,JSON.stringify(data));}
-function ensureClass(name){if(!data.classes[name])data.classes[name]={periods:{}};}
-function ensurePeriod(){let p=data.classes[currentClass].periods[currentPeriod];if(!p)return null;
- if(!Array.isArray(p.roll))p.roll=Array(DEFAULT_ROWS+(p.extra||0)).fill("");
- if(!p.mark)p.mark={};return p;}
-function show(msg){const s=document.getElementById("status");s.textContent=msg;setTimeout(()=>s.textContent="",2200);}
-function showHome(){document.getElementById("home").style.display="block";document.getElementById("periodPage").style.display="none";document.getElementById("app").style.display="none";renderClasses();}
-function goHome(){persist();showHome();}
-function openClassForm(){document.getElementById("classForm").style.display="block";document.getElementById("className").focus();}
-function closeClassForm(){document.getElementById("classForm").style.display="none";document.getElementById("className").value="";}
-function createClass(){let n=document.getElementById("className").value.trim();if(!n)return alert("Class name likhein.");if(data.classes[n])return alert("Ye class pehle se mojood hai.");data.classes[n]={periods:{}};persist();closeClassForm();renderClasses();}
-function editClass(n){editClassOld=n;document.getElementById("classEditName").value=n;document.getElementById("classEditForm").style.display="block";}
-function closeClassEdit(){document.getElementById("classEditForm").style.display="none";}
-function saveClassEdit(){let n=document.getElementById("classEditName").value.trim();if(!n)return;if(n!==editClassOld&&data.classes[n])return alert("Ye class pehle se mojood hai.");if(n!==editClassOld){data.classes[n]=data.classes[editClassOld];delete data.classes[editClassOld];}persist();closeClassEdit();renderClasses();}
-function deleteClass(n){if(!confirm("Is class aur is ke tamam periods ko delete karna hai?"))return;delete data.classes[n];persist();renderClasses();}
-function renderClasses(){let el=document.getElementById("classes");el.innerHTML="";Object.keys(data.classes).forEach(n=>{let row=document.createElement("div");row.className="card";let b=document.createElement("button");b.className="cardName";b.textContent=n;b.onclick=()=>openClass(n);let e=document.createElement("button");e.className="small edit";e.textContent="Edit";e.onclick=()=>editClass(n);let d=document.createElement("button");d.className="small delete";d.textContent="Delete";d.onclick=()=>deleteClass(n);row.append(b,e,d);el.append(row);});}
-function openClass(n){currentClass=n;document.getElementById("home").style.display="none";document.getElementById("periodPage").style.display="block";document.getElementById("app").style.display="none";document.getElementById("selectedClassTitle").textContent=n;renderPeriods();}
-function openPeriodForm(){document.getElementById("periodForm").style.display="block";document.getElementById("periodName").focus();}
-function closePeriodForm(){document.getElementById("periodForm").style.display="none";document.getElementById("periodName").value="";}
-function createPeriod(){let n=document.getElementById("periodName").value.trim();if(!n)return alert("Period name likhein.");let ps=data.classes[currentClass].periods;if(ps[n])return alert("Ye period pehle se mojood hai.");ps[n]={month:"",year:"",roll:Array(DEFAULT_ROWS).fill(""),mark:{},extra:0};persist();closePeriodForm();renderPeriods();}
-function editPeriod(n){editPeriodOld=n;document.getElementById("periodEditName").value=n;document.getElementById("periodEditForm").style.display="block";}
-function closePeriodEdit(){document.getElementById("periodEditForm").style.display="none";}
-function savePeriodEdit(){let n=document.getElementById("periodEditName").value.trim(),ps=data.classes[currentClass].periods;if(!n)return;if(n!==editPeriodOld&&ps[n])return alert("Ye period pehle se mojood hai.");if(n!==editPeriodOld){ps[n]=ps[editPeriodOld];delete ps[editPeriodOld];}persist();closePeriodEdit();renderPeriods();}
-function deletePeriod(n){if(!confirm("Delete "+n+"?"))return;delete data.classes[currentClass].periods[n];persist();renderPeriods();}
-function renderPeriods(){let el=document.getElementById("periods");el.innerHTML="";Object.keys(data.classes[currentClass].periods).forEach(n=>{let row=document.createElement("div");row.className="card";let b=document.createElement("button");b.className="cardName";b.textContent=n;b.onclick=()=>openAttendance(n);let e=document.createElement("button");e.className="small edit";e.textContent="Edit";e.onclick=()=>editPeriod(n);let d=document.createElement("button");d.className="small delete";d.textContent="Delete";d.onclick=()=>deletePeriod(n);row.append(b,e,d);el.append(row);});}
-function goPeriods(){saveData(false);document.getElementById("app").style.display="none";document.getElementById("periodPage").style.display="block";renderPeriods();}
-function openAttendance(n){currentPeriod=n;document.getElementById("periodPage").style.display="none";document.getElementById("app").style.display="block";createTable();loadData();}
-function addStudent(){saveData(false);let p=ensurePeriod();p.extra=(p.extra||0)+1;p.roll.push("");persist();createTable();loadData();let i=DEFAULT_ROWS+p.extra-1;let q=document.getElementById("roll"+i);if(q)q.focus();updateAutoButton();}
-function deleteStudent(){let p=ensurePeriod();if(!p.extra)return show("Default 50 rows delete nahi ho sakti");let i=DEFAULT_ROWS+p.extra-1;p.roll.pop();Object.keys(p.mark).forEach(k=>{if(k.startsWith(i+"_"))delete p.mark[k];});p.extra--;persist();createTable();loadData();show("Last student row deleted");}
-function createTable(){let p=ensurePeriod(),count=DEFAULT_ROWS+(p.extra||0),html="";for(let r=0;r<count;r++){html+="<tr><td class='roll'><input class='rollInput' id='roll"+r+"' inputmode='numeric' oninput='updateAutoButton()'>"+(r===0?"<button class='auto autoInline' id='autoBtn' onclick='autoFillRolls()' style='display:none'>Auto Fill</button>":"")+"</td>";for(let d=1;d<=DAYS;d++){html+="<td class='cell' id='cell"+r+"_"+d+"'><div class='bubbles'>";for(let v of ["P","A","L"])html+=`<span class="bubble" data-row="${r}" data-day="${d}" data-value="${v}" onclick="mark(${r},${d},'${v}',this)">${v}</span>`;html+="</div></td>";}html+=`<td class="total" id="p${r}">0</td><td class="total" id="a${r}">0</td><td class="total" id="l${r}">0</td></tr>`;}document.getElementById("body").innerHTML=html;}
-function updateAutoButton(){let first=document.getElementById("roll0");document.getElementById("autoBtn").style.display=first&&first.value.trim()!==""?"inline-block":"none";}
-function autoFillRolls(){let p=ensurePeriod(),first=document.getElementById("roll0"),start=Number(first.value.trim());if(!first.value.trim()||!Number.isFinite(start))return alert("Pehle box mein starting roll number likhein.");let count=DEFAULT_ROWS+(p.extra||0);for(let r=0;r<count;r++){let val=String(start+r);let input=document.getElementById("roll"+r);if(input)input.value=val;p.roll[r]=val;}persist();document.getElementById("autoBtn").style.display="none";show("Roll numbers automatically fill ho gaye ✓");}
-function mark(r,d,v,el){let p=ensurePeriod(),k=r+"_"+d;if(p.mark[k]===v)delete p.mark[k];else p.mark[k]=v;document.querySelectorAll(`.bubble[data-row="${r}"][data-day="${d}"]`).forEach(x=>x.classList.toggle("selected",p.mark[k]===x.dataset.value));totals(r);persist();}
-function totals(r){let p=ensurePeriod(),c={P:0,A:0,L:0};for(let d=1;d<=DAYS;d++){let v=p.mark[r+"_"+d];if(v)c[v]++;}for(let v of ["P","A","L"]){let x=document.getElementById(v.toLowerCase()+r);if(x)x.textContent=c[v];}}
-function monthNo(){let m=(document.getElementById("month").value||"").toLowerCase().trim(),a={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,december:11,dec:11};return a[m]??-1;}
-function sundays(){let m=monthNo(),y=parseInt(document.getElementById("year").value),p=ensurePeriod(),count=DEFAULT_ROWS+(p.extra||0);for(let d=1;d<=DAYS;d++){let sun=false;if(m>=0&&y){let z=new Date(y,m,d);sun=z.getMonth()===m&&z.getDay()===0;}let h=document.getElementById("head"+d);h.classList.toggle("sundayHeader",sun);h.innerHTML=sun?d+"<span class='sun'>Sunday</span>":d;for(let r=0;r<count;r++){let c=document.getElementById("cell"+r+"_"+d);if(c)c.classList.toggle("sundayCell",sun);}}}
-function saveData(showMessage=true){if(!currentClass||!currentPeriod)return;let p=ensurePeriod();p.month=document.getElementById("month").value;p.year=document.getElementById("year").value;let count=DEFAULT_ROWS+(p.extra||0);for(let r=0;r<count;r++){let el=document.getElementById("roll"+r);if(el)p.roll[r]=el.value;}persist();sundays();if(showMessage)show("Saved ✓");}
-function loadData(){let p=ensurePeriod();document.getElementById("month").value=p.month||"";document.getElementById("year").value=p.year||"";let count=DEFAULT_ROWS+(p.extra||0);for(let r=0;r<count;r++){let el=document.getElementById("roll"+r);if(el)el.value=p.roll[r]||"";}Object.entries(p.mark).forEach(([k,v])=>{let [r,d]=k.split("_");let b=document.querySelector(`.bubble[data-row="${r}"][data-day="${d}"][data-value="${v}"]`);if(b)b.classList.add("selected");totals(Number(r));});sundays();updateAutoButton();}
-function clearData(){let p=ensurePeriod(),extra=p.extra||0;if(!confirm("Is period ki tamam attendance aur roll numbers clear kar dein?"))return;data.classes[currentClass].periods[currentPeriod]={month:"",year:"",roll:Array(DEFAULT_ROWS+extra).fill(""),mark:{},extra};persist();createTable();loadData();show("Attendance cleared ✓");}
-document.getElementById("month").addEventListener("input",sundays);document.getElementById("year").addEventListener("input",sundays);
-async function makePDF(){saveData(false);if(!window.jspdf)return alert("PDF library load nahi hui. Internet ON karein.");let p=ensurePeriod(),doc=new window.jspdf.jsPDF("l","mm","a4"),count=DEFAULT_ROWS+(p.extra||0);doc.setFontSize(15);doc.text("STUDENT ATTENDANCE",148,10,{align:"center"});doc.setFontSize(9);doc.text((document.getElementById("collegeName").value||"College")+" | Class: "+currentClass+" | Period: "+currentPeriod+" | "+p.month+" "+p.year,148,17,{align:"center"});let rows=[];for(let r=0;r<count;r++){let row=[p.roll[r]||""];for(let d=1;d<=31;d++)row.push(p.mark[r+"_"+d]||"");let t={P:0,A:0,L:0};for(let d=1;d<=31;d++){let v=p.mark[r+"_"+d];if(v)t[v]++;}row.push(t.P,t.A,t.L);rows.push(row);}if(doc.autoTable){doc.autoTable({head:[["Roll",...Array.from({length:31},(_,i)=>i+1),"P","A","L"]],body:rows,startY:22,styles:{fontSize:5,cellPadding:1}});}else{let y=25;rows.forEach(row=>{if(y>195){doc.addPage();y=15;}doc.setFontSize(5);doc.text(row.join("  "),5,y);y+=4;});}doc.save((currentClass+"_"+currentPeriod+"_Attendance.pdf").replace(/[^\w-]+/g,"_"));}
-const collegeNameBox=document.getElementById("collegeName");
-function fitCollegeName(){collegeNameBox.style.height="42px";collegeNameBox.style.height=Math.min(collegeNameBox.scrollHeight,116)+"px";}
-collegeNameBox.value=localStorage.getItem("GCT_COLLEGE_NAME")||"GOVERNMENT COLLEGE OF TECHNOLOGY, KOHAT";
-fitCollegeName();
-collegeNameBox.addEventListener("input",e=>{localStorage.setItem("GCT_COLLEGE_NAME",e.target.value);fitCollegeName();});
-renderClasses();
-</script>
-</body>
-</html>
+
+function persist(){
+  localStorage.setItem(STORE,JSON.stringify(data));
+}
+
+function ensureClass(name){
+  if(!data.classes[name])data.classes[name]={periods:{}};
+}
+
+function ensurePeriod(){
+  let p=data.classes[currentClass].periods[currentPeriod];
+  if(!p)return null;
+
+  if(!Array.isArray(p.roll)){
+    p.roll=Array(DEFAULT_ROWS+(p.extra||0)).fill("");
+  }
+
+  if(!p.mark)p.mark={};
+  return p;
+}
+
+/* Actual student count */
+function studentCount(p){
+  return p.roll.length;
+}
+
+function show(msg){
+  const s=document.getElementById("status");
+  s.textContent=msg;
+  setTimeout(()=>s.textContent="",2200);
+}
+
+function showHome(){
+  document.getElementById("home").style.display="block";
+  document.getElementById("periodPage").style.display="none";
+  document.getElementById("app").style.display="none";
+  renderClasses();
+}
+
+function goHome(){
+  persist();
+  showHome();
+}
+
+function openClassForm(){
+  document.getElementById("classForm").style.display="block";
+  document.getElementById("className").focus();
+}
+
+function closeClassForm(){
+  document.getElementById("classForm").style.display="none";
+  document.getElementById("className").value="";
+}
+
+function createClass(){
+  let n=document.getElementById("className").value.trim();
+
+  if(!n)return appAlert("Class name likhein.");
+  if(data.classes[n])return appAlert("Ye class pehle se mojood hai.");
+
+  data.classes[n]={periods:{}};
+  persist();
+  closeClassForm();
+  renderClasses();
+}
+
+function editClass(n){
+  editClassOld=n;
+  document.getElementById("classEditName").value=n;
+  document.getElementById("classEditForm").style.display="block";
+}
+
+function closeClassEdit(){
+  document.getElementById("classEditForm").style.display="none";
+}
+
+function saveClassEdit(){
+  let n=document.getElementById("classEditName").value.trim();
+
+  if(!n)return;
+  if(n!==editClassOld&&data.classes[n]){
+    return appAlert("Ye class pehle se mojood hai.");
+  }
+
+  if(n!==editClassOld){
+    data.classes[n]=data.classes[editClassOld];
+    delete data.classes[editClassOld];
+  }
+
+  persist();
+  closeClassEdit();
+  renderClasses();
+}
+
+async function deleteClass(n){
+  if(!(await appConfirm("Is class aur is ke tamam periods ko delete karna hai?")))return;
+
+  delete data.classes[n];
+  persist();
+  renderClasses();
+}
+
+function renderClasses(){
+  let el=document.getElementById("classes");
+  el.innerHTML="";
+
+  Object.keys(data.classes).forEach(n=>{
+    let row=document.createElement("div");
+    row.className="card";
+
+    let b=document.createElement("button");
+    b.className="cardName";
+    b.textContent=n;
+    b.onclick=()=>openClass(n);
+
+    let e=document.createElement("button");
+    e.className="small edit";
+    e.textContent="Edit";
+    e.onclick=()=>editClass(n);
+
+    let d=document.createElement("button");
+    d.className="small delete";
+    d.textContent="Delete";
+    d.onclick=()=>deleteClass(n);
+
+    row.append(b,e,d);
+    el.append(row);
+  });
+}
+
+function openClass(n){
+  currentClass=n;
+
+  document.getElementById("home").style.display="none";
+  document.getElementById("periodPage").style.display="block";
+  document.getElementById("app").style.display="none";
+
+  document.getElementById("selectedClassTitle").textContent=n;
+  renderPeriods();
+}
+
+function openPeriodForm(){
+  document.getElementById("periodForm").style.display="block";
+  document.getElementById("periodName").focus();
+}
+
+function closePeriodForm(){
+  document.getElementById("periodForm").style.display="none";
+  document.getElementById("periodName").value="";
+}
+
+function createPeriod(){
+  let n=document.getElementById("periodName").value.trim();
+
+  if(!n)return appAlert("Period name likhein.");
+
+  let ps=data.classes[currentClass].periods;
+
+  if(ps[n])return appAlert("Ye period pehle se mojood hai.");
+
+  ps[n]={
+    month:"",
+    year:"",
+    roll:Array(DEFAULT_ROWS).fill(""),
+    mark:{},
+    extra:0
+  };
+
+  persist();
+  closePeriodForm();
+  renderPeriods();
+}
+
+function editPeriod(n){
+  editPeriodOld=n;
+  document.getElementById("periodEditName").value=n;
+  document.getElementById("periodEditForm").style.display="block";
+}
+
+function closePeriodEdit(){
+  document.getElementById("periodEditForm").style.display="none";
+}
+
+function savePeriodEdit(){
+  let n=document.getElementById("periodEditName").value.trim();
+  let ps=data.classes[currentClass].periods;
+
+  if(!n)return;
+
+  if(n!==editPeriodOld&&ps[n]){
+    return appAlert("Ye period pehle se mojood hai.");
+  }
+
+  if(n!==editPeriodOld){
+    ps[n]=ps[editPeriodOld];
+    delete ps[editPeriodOld];
+  }
+
+  persist();
+  closePeriodEdit();
+  renderPeriods();
+}
+
+async function deletePeriod(n){
+  if(!(await appConfirm("Delete "+n+"?")))return;
+
+  delete data.classes[currentClass].periods[n];
+  persist();
+  renderPeriods();
+}
+
+function renderPeriods(){
+  let el=document.getElementById("periods");
+  el.innerHTML="";
+
+  Object.keys(data.classes[currentClass].periods).forEach(n=>{
+    let row=document.createElement("div");
+    row.className="card";
+
+    let b=document.createElement("button");
+    b.className="cardName";
+    b.textContent=n;
+    b.onclick=()=>openAttendance(n);
+
+    let e=document.createElement("button");
+    e.className="small edit";
+    e.textContent="Edit";
+    e.onclick=()=>editPeriod(n);
+
+    let d=document.createElement("button");
+    d.className="small delete";
+    d.textContent="Delete";
+    d.onclick=()=>deletePeriod(n);
+
+    row.append(b,e,d);
+    el.append(row);
+  });
+}
+
+function goPeriods(){
+  saveData(false);
+
+  document.getElementById("app").style.display="none";
+  document.getElementById("periodPage").style.display="block";
+
+  renderPeriods();
+}
+
+function openAttendance(n){
+  currentPeriod=n;
+
+  document.getElementById("periodPage").style.display="none";
+  document.getElementById("app").style.display="block";
+
+  createTable();
+  loadData();
+}
+
+/* Add one student */
+function addStudent(){
+  saveData(false);
+
+  let p=ensurePeriod();
+  let nextNo="";
+
+  for(let i=p.roll.length-1;i>=0;i--){
+    let value=String(p.roll[i]??"").trim();
+
+    if(value!=="" && /^-?\d+(?:\.\d+)?$/.test(value)){
+      nextNo=String(Number(value)+1);
+      break;
+    }
+  }
+
+  if(nextNo==="")nextNo="51";
+
+  p.extra=(p.extra||0)+1;
+  p.roll.push(nextNo);
+
+  persist();
+  createTable();
+  loadData();
+
+  let i=p.roll.length-1;
+  let q=document.getElementById("roll"+i);
+
+  if(q){
+    q.value=nextNo;
+    q.focus();
+  }
+
+  show("New student added — Roll No. "+nextNo);
+}
+
+/* Delete one student after confirmation */
+async function deleteStudent(){
+  let p=ensurePeriod();
+
+  if(!p.roll.length){
+    return appAlert("Delete karne ke liye koi student mojood nahi.");
+  }
+
+  let rollNo=p.roll[p.roll.length-1]||"Blank";
+
+  let confirmDelete=await appConfirm(
+    "Kya aap aakhri student (Roll No. "+rollNo+") ko delete karna chahte hain?"
+  );
+
+  if(!confirmDelete)return;
+
+  let i=p.roll.length-1;
+
+  p.roll.pop();
+
+  Object.keys(p.mark).forEach(k=>{
+    if(k.startsWith(i+"_")){
+      delete p.mark[k];
+    }
+  });
+
+  p.extra=Math.max(0,(p.extra||0)-1);
+
+  persist();
+  createTable();
+  loadData();
+
+  show("Student deleted successfully");
+}
+
+/* Create attendance table */
+function createTable(){
+  let p=ensurePeriod();
+  let count=studentCount(p);
+  let html="";
+
+  for(let r=0;r<count;r++){
+    html+="<tr><td class='roll'><input class='rollInput' id='roll"+r+"' inputmode='numeric' oninput='updateAutoButton()'>";
+
+    if(r===0){
+      html+="<button class='auto autoInline' id='autoBtn' onclick='autoFillRolls()' style='display:none'>Auto Fill</button>";
+    }
+
+    html+="</td>";
+
+    for(let d=1;d<=DAYS;d++){
+      html+="<td class='cell' id='cell"+r+"_"+d+"'><div class='bubbles'>";
+
+      for(let v of ["P","A","L"]){
+        html+=`<span class="bubble" data-row="${r}" data-day="${d}" data-value="${v}" onclick="mark(${r},${d},'${v}',this)">${v}</span>`;
+      }
+
+      html+="</div></td>";
+    }
+
+    html+=`<td class="total" id="p${r}">0</td>`;
+    html+=`<td class="total" id="a${r}">0</td>`;
+    html+=`<td class="total" id="l${r}">0</td>`;
+    html+="</tr>";
+  }
+
+  document.getElementById("body").innerHTML=html;
+}
+
+function updateAutoButton(){
+  let first=document.getElementById("roll0");
+  let btn=document.getElementById("autoBtn");
+
+  if(btn){
+    btn.style.display=first&&first.value.trim()!==""?"inline-block":"none";
+  }
+}
+
+/* Auto fill roll numbers */
+function autoFillRolls(){
+  let p=ensurePeriod();
+  let first=document.getElementById("roll0");
+  let start=Number(first.value.trim());
+
+  if(!first.value.trim()||!Number.isFinite(start)){
+    return appAlert("Pehle box mein starting roll number likhein.");
+  }
+
+  let count=studentCount(p);
+
+  for(let r=0;r<count;r++){
+    let val=String(start+r);
+    let input=document.getElementById("roll"+r);
+
+    if(input)input.value=val;
+    p.roll[r]=val;
+  }
+
+  persist();
+
+  let btn=document.getElementById("autoBtn");
+  if(btn)btn.style.display="none";
+
+  show("Roll numbers automatically fill ho gaye ✓");
+}
+
+/* Mark attendance */
+function mark(r,d,v,el){
+  let p=ensurePeriod();
+  let k=r+"_"+d;
+
+  if(p.mark[k]===v){
+    delete p.mark[k];
+  }else{
+    p.mark[k]=v;
+  }
+
+  document.querySelectorAll(`.bubble[data-row="${r}"][data-day="${d}"]`).forEach(x=>{
+    x.classList.toggle("selected",p.mark[k]===x.dataset.value);
+  });
+
+  totals(r);
+  persist();
+}
+
+function totals(r){
+  let p=ensurePeriod();
+  let c={P:0,A:0,L:0};
+
+  for(let d=1;d<=DAYS;d++){
+    let v=p.mark[r+"_"+d];
+    if(v)c[v]++;
+  }
+
+  for(let v of ["P","A","L"]){
+    let x=document.getElementById(v.toLowerCase()+r);
+    if(x)x.textContent=c[v];
+  }
+}
+
+function monthNo(){
+  let m=(document.getElementById("month").value||"").toLowerCase().trim();
+
+  let a={
+    january:0,jan:0,
+    february:1,feb:1,
+    march:2,mar:2,
+    april:3,apr:3,
+    may:4,
+    june:5,jun:5,
+    july:6,jul:6,
+    august:7,aug:7,
+    september:8,sep:8,sept:8,
+    october:9,oct:9,
+    november:10,nov:10,
+    december:11,dec:11
+  };
+
+  return a[m]??-1;
+}
+
+/* Sunday highlighting */
+function sundays(){
+  let m=monthNo();
+  let y=parseInt(document.getElementById("year").value);
+  let p=ensurePeriod();
+  let count=studentCount(p);
+
+  for(let d=1;d<=DAYS;d++){
+    let sun=false;
+
+    if(m>=0&&y){
+      let z=new Date(y,m,d);
+      sun=z.getMonth()===m&&z.getDay()===0;
+    }
+
+    let h=document.getElementById("head"+d);
+
+    h.classList.toggle("sundayHeader",sun);
+    h.innerHTML=sun?d+"<span class='sun'>Sunday</span>":d;
+
+    for(let r=0;r<count;r++){
+      let c=document.getElementById("cell"+r+"_"+d);
+      if(c)c.classList.toggle("sundayCell",sun);
+    }
+  }
+}
+
+/* Save attendance */
+function saveData(showMessage=true){
+  if(!currentClass||!currentPeriod)return;
+
+  let p=ensurePeriod();
+
+  p.month=document.getElementById("month").value;
+  p.year=document.getElementById("year").value;
+
+  let count=studentCount(p);
+
+  for(let r=0;r<count;r++){
+    let el=document.getElementById("roll"+r);
+    if(el)p.roll[r]=el.value;
+  }
+
+  persist();
+  sundays();
+
+  if(showMessage)show("Saved ✓");
+}
+
+/* Load saved attendance */
+function loadData(){
+  let p=ensurePeriod();
+
+  document.getElementById("month").value=p.month||"";
+  document.getElementById("year").value=p.year||"";
+
+  let count=studentCount(p);
+
+  for(let r=0;r<count;r++){
+    let el=document.getElementById("roll"+r);
+    if(el)el.value=p.roll[r]||"";
+  }
+
+  Object.entries(p.mark).forEach(([k,v])=>{
+    let [r,d]=k.split("_");
+
+    let b=document.querySelector(
+      `.bubble[data-row="${r}"][data-day="${d}"][data-value="${v}"]`
+    );
+
+    if(b)b.classList.add("selected");
+    totals(Number(r));
+  });
+
+  sundays();
+  updateAutoButton();
+}
+
+/* Clear attendance */
+async function clearData(){
+  let p=ensurePeriod();
+
+  if(!(await appConfirm("Is period
