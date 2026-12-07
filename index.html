@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student Attendance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font-family:Arial,sans-serif;background:linear-gradient(135deg,#e8f8ef,#fff,#eaf8f1);min-height:100vh;color:#18395d}
+button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;color:white;font-weight:bold;margin:4px}
+button:active{transform:scale(.97)}
+input{height:38px;padding:7px;border:1px solid #999;border-radius:6px;max-width:100%}
+.home{min-height:95vh;text-align:center;padding:20px 12px;border:1px solid #198754;border-radius:24px;background:linear-gradient(145deg,#e8faf0,#fff);box-shadow:0 8px 25px #19875422}
+.logo{width:100px;height:100px;border-radius:50%;margin:10px auto;display:flex;align-items:center;justify-content:center;font-size:48px;background:linear-gradient(135deg,#e3efff,#dcefe4);border:3px solid #9bcbb0;overflow:hidden;cursor:pointer;position:relative;box-shadow:0 3px 12px #0002}.logo img{width:100%;height:100%;object-fit:cover;transform-origin:center;pointer-events:none}.logo:after{content:"✎";position:absolute;right:2px;bottom:2px;background:#18395d;color:white;border-radius:50%;width:25px;height:25px;font-size:15px;display:flex;align-items:center;justify-content:center;border:2px solid white}
+.home h1{font-size:26px;line-height:1.3;margin:5px;color:#18395d}
+.collegeEdit{display:block;width:90%;max-width:440px;min-height:42px;max-height:116px;height:42px;text-align:center;font-size:18px;font-weight:bold;color:#356b57;margin:12px auto;padding:8px 10px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-y:auto;resize:none;background:transparent;border:1px solid #9bcbb0;border-radius:8px}
+.line{width:75%;height:1px;background:#7ab89b;margin:22px auto}
+.add{background:#20b873;padding:13px 25px;border-radius:30px;font-size:16px}
+.create,.save,.edit{background:#198754}.cancel,.back{background:#666}.pdf{background:#0d6efd}.clear,.delete{background:#dc3545}.auto{background:#0d6efd}
+.card{display:flex;align-items:center;gap:4px;background:white;margin:10px auto;padding:8px;border-radius:12px;width:96%;max-width:500px;box-shadow:0 3px 10px #0001}
+.cardName{flex:1;background:white;color:#198754;font-size:17px;text-align:left}
+.form{margin:15px auto;width:95%;max-width:420px;background:white;padding:14px;border-radius:12px;box-shadow:0 3px 12px #0002}
+.form input{width:100%;margin:5px 0;text-align:center}
+.made{margin-top:45px;color:#777;font-size:14px}
+#app{display:none}
+.controls{background:#fff;padding:8px;border-radius:12px;text-align:center;box-shadow:0 3px 12px #19875418}
+.controls input{width:110px;margin:3px}
+.status{text-align:center;font-weight:bold;min-height:22px;color:#198754}
+.box{overflow:auto;background:white;border:1px solid #777;border-radius:8px;box-shadow:0 3px 12px #0001;margin-top:8px}
+table{border-collapse:collapse;min-width:2700px;width:max-content}
+th,td{border:1px solid #777;text-align:center;padding:3px;position:relative}
+th{background:#d9f0e2;font-size:12px;height:40px}
+.roll{width:100px;min-width:100px;position:sticky;left:0;z-index:5;background:#d9f0e2;overflow:visible}
+.rollInput{width:58px;height:28px;text-align:center;padding:3px;font-size:12px}.autoInline{position:absolute;left:64px;top:7px;z-index:30;padding:7px 9px;font-size:10px;margin:0;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3);border:1px solid #fff;border-radius:7px}
+.cell{width:75px;min-width:75px;height:47px}
+.sundayCell .bubbles{display:none!important}
+.bubbles{display:flex;justify-content:center;align-items:center;gap:5px;height:100%;width:100%}
+.bubble{width:22px;height:22px;min-width:22px;border-radius:50%;border:1px solid #555;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;background:#fff;color:#333;cursor:pointer;user-select:none}
+.bubble.selected{background:#198754;color:white;border-color:#198754}
+.bubble.selected[data-value="P"]{background:#198754;color:#fff;border-color:#198754}
+.bubble.selected[data-value="A"]{background:#dc3545;color:#fff;border-color:#dc3545}
+.bubble.selected[data-value="L"]{background:#ffc107;color:#292300;border-color:#e0a800}
+.total{width:55px;min-width:55px;background:#f8f8f8;font-size:11px;font-weight:bold}
+.sundayHeader{background:#ffe0e0!important;color:#b00000!important}.sundayCell{background:#fff5f5!important}
+.sun{display:block;font-size:8px;color:#b00000;font-weight:bold}
+.note{text-align:center;background:white;padding:8px;margin-top:7px;font-size:12px;border-radius:8px}
+.rowActions{text-align:center}
+
+#syabiModal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(10,25,45,.6);padding:18px;align-items:center;justify-content:center}
+#syabiModal.show{display:flex}.syabi-dialog{width:min(100%,360px);background:linear-gradient(145deg,#fff,#eff6ff);border-radius:20px;padding:22px 18px 18px;text-align:center;box-shadow:0 18px 55px #061a3580;border:2px solid #d7e8ff;animation:syabiPop .2s ease-out}
+@keyframes syabiPop{from{transform:scale(.88);opacity:.3}to{transform:scale(1);opacity:1}}
+.syabi-badge{width:54px;height:54px;border-radius:17px;margin:0 auto 10px;background:linear-gradient(135deg,#2478e8,#7654d6);color:white;display:flex;align-items:center;justify-content:center;font-size:26px}
+.syabi-dialog h2{font-size:19px;margin:5px 0 9px;color:#18395d}.syabi-dialog p{font-size:14px;line-height:1.5;color:#45566d;margin:0 0 18px;overflow-wrap:anywhere}
+.syabi-modal-actions{display:flex;justify-content:center;gap:9px}.syabi-modal-actions button{min-width:100px;margin:0;border-radius:10px;padding:11px 15px}
+.syabi-yes{background:linear-gradient(135deg,#198754,#20b873)}.syabi-no{background:#68758a}
+
+
+.recyclePanel{display:none;background:linear-gradient(145deg,#fff,#f0f7ff);border:1px solid #b9d5f5;border-radius:15px;padding:12px;margin:10px auto;width:96%;max-width:520px;box-shadow:0 5px 18px #24558a20}
+.recyclePanel h3{color:#18395d;margin:5px 0 10px;font-size:17px}
+.recycleSection{background:#fff;border:1px solid #d9e5f2;border-radius:11px;padding:10px;margin:8px 0}
+.recycleSection h4{margin:2px 0 8px;color:#2764a1}
+.recycleItem{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#f7faff;border-radius:8px;padding:8px;margin:6px 0;font-size:12px;color:#263b54}
+.recycleItem span{flex:1;overflow-wrap:anywhere}
+.recycleRestore{background:linear-gradient(135deg,#198754,#20b873);padding:8px 11px;margin:0}
+.recycleOpen{background:linear-gradient(135deg,#6754c8,#347bd5)}
+.recycleItem input[type=checkbox]{width:20px;height:20px;min-width:20px;margin:0 4px}
+.recyclePermanent{background:linear-gradient(135deg,#b42335,#e04455);padding:8px 10px;margin:5px 0}
+.recycleSelectAll{background:#68758a;padding:7px 10px;margin:3px}
+#rollActionMenu{display:none;position:fixed;inset:0;z-index:9998;background:#0b1c3380;align-items:center;justify-content:center;padding:16px}
+#rollActionMenu.show{display:flex}
+.roll-action-card{width:min(100%,340px);background:white;border-radius:17px;padding:17px;box-shadow:0 12px 40px #0005;text-align:center}
+.roll-action-card h3{margin:4px 0 12px;color:#18395d}
+.roll-action-card button{display:block;width:100%;margin:7px 0;padding:12px}
+.roll-action-card .att-delete{background:#e0a020;color:#222}
+.roll-action-card .roll-delete{background:#347bd5}
+.roll-action-card .student-delete{background:#d9364b}
+.roll-action-card .menu-cancel{background:#68758a}
+.rollInput{touch-action:pan-x pan-y}
+
+</style>
+</head>
+<body>
+
+<!-- Direct opening screen: Attendance home (no separate starter/splash page) -->
+<div id="home" class="home">
+  <div class="logo" id="collegeBadge" onclick="openBadgeEditor()" title="Tap to edit college badge">🎓</div>
+  <input id="badgeFile" type="file" accept="image/*" hidden onchange="loadBadgeImage(event)">
+  <div id="badgeEditor" style="display:none;position:fixed;inset:0;z-index:10001;background:#07182bbd;padding:16px;align-items:center;justify-content:center">
+    <div style="width:min(100%,360px);background:white;border-radius:18px;padding:18px;text-align:center;box-shadow:0 12px 40px #0005">
+      <h3 style="margin:4px 0 14px;color:#18395d">College Badge</h3>
+      <div id="badgePreview" style="width:150px;height:150px;border-radius:50%;overflow:hidden;margin:0 auto 14px;background:#e8f1fa;border:3px solid #8ab7a0;display:flex;align-items:center;justify-content:center;font-size:60px">🎓</div>
+      <label style="display:block;font-weight:bold;color:#345;margin:8px">Image Size</label>
+      <input id="badgeZoom" type="range" min="1" max="3" step=".05" value="1" style="width:90%" oninput="updateBadgeZoom()">
+      <div style="font-size:12px;color:#667;margin:3px 0 12px">Slider se image ko chhota ya bara karein</div>
+      <button class="create" onclick="document.getElementById('badgeFile').click()">Choose / Change Image</button>
+      <button class="save" onclick="saveBadgeImage()">SAVE</button>
+      <button class="delete" onclick="deleteBadgeImage()">DELETE IMAGE</button>
+      <button class="cancel" onclick="closeBadgeEditor()">CANCEL</button>
+    </div>
+  </div>
+  <h1>STUDENT ATTENDANCE</h1>
+  <textarea id="collegeName" class="collegeEdit" rows="1" placeholder="Enter College Name"></textarea>
+  <div class="line"></div>
+  <button class="add" onclick="openClassForm()">＋ ADD CLASS</button>
+  <div id="classForm" class="form" style="display:none">
+    <input id="className" placeholder="Enter Class Name">
+    <button class="create" onclick="createClass()">CREATE CLASS</button>
+    <button class="cancel" onclick="closeClassForm()">CANCEL</button>
+  </div>
+  <div id="classEditForm" class="form" style="display:none">
+    <input id="classEditName" placeholder="Edit Class Name">
+    <button class="create" onclick="saveClassEdit()">SAVE NAME</button>
+    <button class="cancel" onclick="closeClassEdit()">CANCEL</button>
+  </div>
+  <div id="classes"></div>
+  <div class="made">Made by SYABI</div>
+</div>
+
+<div id="periodPage" class="home" style="display:none">
+  <button class="back" onclick="goHome()">← Home</button>
+  <h1 id="selectedClassTitle">CLASS</h1>
+  <div class="line"></div>
+  <button class="add" onclick="openPeriodForm()">＋ ADD PERIOD</button>
+  <div id="periodForm" class="form" style="display:none">
+    <input id="periodName" placeholder="Enter Period Name">
+    <button class="create" onclick="createPeriod()">CREATE PERIOD</button>
+    <button class="cancel" onclick="closePeriodForm()">CANCEL</button>
+  </div>
+  <div id="periodEditForm" class="form" style="display:none">
+    <input id="periodEditName" placeholder="Edit Period Name">
+    <button class="create" onclick="savePeriodEdit()">SAVE NAME</button>
+    <button class="cancel" onclick="closePeriodEdit()">CANCEL</button>
+  </div>
+  <div id="periods"></div>
+</div>
+
+<div id="app">
+  <div class="controls">
+    <button class="back" onclick="goPeriods()">← Periods</button>
+    <input id="month" placeholder="Month">
+    <input id="year" type="number" placeholder="Year">
+    <button class="save" onclick="saveData()">Save</button>
+    <button class="pdf" onclick="makePDF()">Save PDF</button>
+    <button class="clear" onclick="clearData()">Clear</button>
+    <button class="recycleOpen" onclick="toggleRecycle()">♻ Recycle Data</button>
+  </div>
+  <div id="recyclePanel" class="recyclePanel">
+    <h3>♻ Syabi's Attendance app - Recycle Data</h3>
+    <div class="recycleSection">
+      <h4>Students Data</h4>
+      <button class="recycleSelectAll" onclick="selectRecycleItems('students',true)">Select All</button>
+      <button class="recycleSelectAll" onclick="selectRecycleItems('students',false)">Unselect All</button>
+      <button class="recyclePermanent" onclick="permanentlyDeleteSelected('students')">Permanently Delete Selected</button>
+      <div id="recycleStudents"></div>
+    </div>
+    <div class="recycleSection">
+      <h4>All Data</h4>
+      <button class="recycleSelectAll" onclick="selectRecycleItems('all',true)">Select All</button>
+      <button class="recycleSelectAll" onclick="selectRecycleItems('all',false)">Unselect All</button>
+      <button class="recyclePermanent" onclick="permanentlyDeleteSelected('all')">Permanently Delete Selected</button>
+      <div id="recycleAll"></div>
+    </div>
+    <button class="cancel" onclick="toggleRecycle(false)">Close</button>
+  </div>
+  <div id="status" class="status"></div>
+  <div class="box">
+    <table>
+      <thead><tr>
+        <th class="roll">Roll No.</th>
+        <script>for(let d=1;d<=31;d++)document.write('<th id="head'+d+'">'+d+'</th>');</script>
+        <th class="total">P Total</th><th class="total">A Total</th><th class="total">L Total</th>
+      </tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+  <div class="rowActions">
+    <button class="add" onclick="addStudent()">＋ Add Student</button>
+    <button class="delete" onclick="deleteStudent()">− Delete Student</button>
+  </div>
+  <div class="note"><b>P</b> Present &nbsp;|&nbsp; <b>A</b> Absent &nbsp;|&nbsp; <b>L</b> Leave &nbsp;|&nbsp; <span style="color:#b00000">Sunday = چھٹی</span></div>
+</div>
+
+<div id="rollActionMenu">
+  <div class="roll-action-card">
+    <h3 id="rollActionTitle">Student Options</h3>
+    <button class="att-delete" onclick="applyStudentAction('attendance')">Delete Attendance</button>
+    <button class="roll-delete" onclick="applyStudentAction('roll')">Delete Roll Number</button>
+    <button class="student-delete" onclick="applyStudentAction('student')">Delete All Student Data</button>
+    <button class="menu-cancel" onclick="closeRollActionMenu()">Cancel</button>
+  </div>
+</div>
+<div id="syabiModal" role="dialog" aria-modal="true" aria-labelledby="syabiModalTitle"><div class="syabi-dialog"><div class="syabi-badge">🎓</div><h2 id="syabiModalTitle">Syabi's Attendance app</h2><p id="syabiModalMessage"></p><div class="syabi-modal-actions" id="syabiModalActions"></div></div></div>
+<script>
+const DEFAULT_ROWS=50, DAYS=31, STORE="GCT_ATTENDANCE_V2";
+let data={classes:{}}, currentClass="", currentPeriod="", editClassOld="", editPeriodOld="", actionStudentRow=-1, rollPressTimer=null;
+try{const saved=JSON.parse(localStorage.getItem(STORE)||"null");if(saved&&saved.classes&&typeof saved.classes==="object")data=saved;}catch(e){}
+if(!data.classes||typeof data.classes!=="object")data.classes={};
+function persist(){localStorage.setItem(STORE,JSON.stringify(data));}
+let syabiModalResolve=null;
+function closeSyabiModal(result){document.getElementById("syabiModal").classList.remove("show");if(syabiModalResolve){const done=syabiModalResolve;syabiModalResolve=null;done(result);}}
+function appAlert(message){document.getElementById("syabiModalTitle").textContent="Syabi's Attendance app";document.getElementById("syabiModalMessage").textContent=message;document.getElementById("syabiModalActions").innerHTML='<button class="syabi-yes" onclick="closeSyabiModal(true)">OK</button>';document.getElementById("syabiModal").classList.add("show");}
+function appConfirm(message){document.getElementById("syabiModalTitle").textContent="Syabi's Attendance app";document.getElementById("syabiModalMessage").textContent=message;document.getElementById("syabiModalActions").innerHTML='<button class="syabi-no" onclick="closeSyabiModal(false)">Cancel</button><button class="syabi-yes" onclick="closeSyabiModal(true)">Yes</button>';document.getElementById("syabiModal").classList.add("show");return new Promise(resolve=>{syabiModalResolve=resolve;});}
+function ensureClass(name){if(!data.classes[name])data.classes[name]={periods:{}};}
+function ensurePeriod(){let p=data.classes[currentClass].periods[currentPeriod];if(!p)return null;
+ if(!Array.isArray(p.roll))p.roll=Array(DEFAULT_ROWS+(p.extra||0)).fill("");
+ if(!p.mark)p.mark={};return p;}
+function studentCount(p){return p.roll.length;}
+function ensureRecycle(p){if(!p.recycle)p.recycle={students:[],all:[]};if(!Array.isArray(p.recycle.students))p.recycle.students=[];if(!Array.isArray(p.recycle.all))p.recycle.all=[];return p.recycle;}
+function cloneAttendance(p){return {month:p.month||"",year:p.year||"",roll:[...(p.roll||[])],mark:{...(p.mark||{})},extra:p.extra||0};}
+function toggleRecycle(force){const box=document.getElementById("recyclePanel");box.style.display=(force===false||(box.style.display==="block"&&force!==true))?"none":"block";renderRecycle();}
+function renderRecycle(){
+ const p=ensurePeriod();if(!p)return;const bin=ensureRecycle(p),students=document.getElementById("recycleStudents"),all=document.getElementById("recycleAll");
+ students.innerHTML="";all.innerHTML="";
+ if(!bin.students.length)students.innerHTML='<div class="recycleItem">Koi deleted student mojood nahi.</div>';
+ bin.students.slice().reverse().forEach((item,rev)=>{
+  const idx=bin.students.length-1-rev,row=document.createElement("div");row.className="recycleItem";
+  const check=document.createElement("input");check.type="checkbox";check.className="recycle-choice";check.dataset.bin="students";check.dataset.index=idx;
+  const label=document.createElement("span");label.textContent="Roll No: "+(item.roll||"Blank")+" | Original row: "+(item.index+1);
+  const btn=document.createElement("button");btn.className="recycleRestore";btn.textContent="Restore";btn.onclick=()=>restoreStudent(idx);
+  row.append(check,label,btn);students.append(row);
+ });
+ if(!bin.all.length)all.innerHTML='<div class="recycleItem">Koi cleared attendance data mojood nahi.</div>';
+ bin.all.slice().reverse().forEach((item,rev)=>{
+  const idx=bin.all.length-1-rev,row=document.createElement("div");row.className="recycleItem";
+  const check=document.createElement("input");check.type="checkbox";check.className="recycle-choice";check.dataset.bin="all";check.dataset.index=idx;
+  const label=document.createElement("span");label.textContent="All attendance data | "+(item.month||"")+" "+(item.year||"")+" | "+item.roll.length+" students";
+  const btn=document.createElement("button");btn.className="recycleRestore";btn.textContent="Restore All";btn.onclick=()=>restoreAllData(idx);
+  row.append(check,label,btn);all.append(row);
+ });
+}
+function selectRecycleItems(type,checked){
+ document.querySelectorAll('.recycle-choice[data-bin="'+type+'"]').forEach(c=>c.checked=checked);
+}
+async function permanentlyDeleteSelected(type){
+ const selected=[...document.querySelectorAll('.recycle-choice[data-bin="'+type+'"]:checked')].map(c=>Number(c.dataset.index));
+ if(!selected.length)return appAlert("Pehle woh data select karein jise permanently delete karna hai.");
+ if(!(await appConfirm("Selected data permanently delete ho jayega aur dobara restore nahi ho sakega. Kya delete karna hai?")))return;
+ const p=ensurePeriod(),bin=ensureRecycle(p),arr=type==="students"?bin.students:bin.all;
+ selected.sort((a,b)=>b-a).forEach(i=>arr.splice(i,1));
+ persist();renderRecycle();show("Selected recycle data permanently delete ho gaya.");
+}
+function shiftMarkRows(mark,from,delta){const next={};Object.entries(mark||{}).forEach(([key,value])=>{const parts=key.split("_"),r=Number(parts[0]),d=parts[1];next[(r>=from?r+delta:r)+"_"+d]=value;});return next;}
+async function restoreStudent(binIndex){
+ const p=ensurePeriod(),bin=ensureRecycle(p),item=bin.students[binIndex];if(!item)return;
+ if(!(await appConfirm("Kya aap Roll No. "+(item.roll||"Blank")+" ko uski purani jagah par restore karna chahte hain?")))return;
+ const at=Math.max(0,Math.min(item.index,p.roll.length));p.mark=shiftMarkRows(p.mark,at,1);p.roll.splice(at,0,item.roll||"");
+ Object.entries(item.mark||{}).forEach(([day,value])=>{p.mark[at+"_"+day]=value;});
+ p.extra=Math.max(0,p.roll.length-DEFAULT_ROWS);bin.students.splice(binIndex,1);
+ persist();createTable();loadData();renderRecycle();show("Student restored to original position ✓");
+}
+async function restoreAllData(binIndex){
+ const p=ensurePeriod(),bin=ensureRecycle(p),item=bin.all[binIndex];if(!item)return;
+ if(!(await appConfirm("Kya aap tamam attendance aur roll number data restore karna chahte hain?")))return;
+ const recycle=p.recycle;data.classes[currentClass].periods[currentPeriod]={...cloneAttendance(item),recycle};
+ bin.all.splice(binIndex,1);persist();createTable();loadData();renderRecycle();show("All attendance data restored ✓");
+}
+function show(msg){const s=document.getElementById("status");s.textContent=msg;setTimeout(()=>s.textContent="",2200);}
+function showHome(){document.getElementById("home").style.display="block";document.getElementById("periodPage").style.display="none";document.getElementById("app").style.display="none";
+// College badge image editor (saved locally on this device)
+let badgeData = localStorage.getItem("GCT_COLLEGE_BADGE") || "";
+let badgeZoom = Number(localStorage.getItem("GCT_COLLEGE_BADGE_ZOOM") || 1);
+let pendingBadgeData = badgeData;
+function paintBadge(){
+ const badge=document.getElementById("collegeBadge");
+ if(badgeData){badge.innerHTML='<img alt="College badge" src="'+badgeData+'" style="transform:scale('+badgeZoom+')">';}
+ else badge.textContent="🎓";
+}
+function openBadgeEditor(){
+ pendingBadgeData=badgeData;
+ document.getElementById("badgeZoom").value=badgeZoom;
+ document.getElementById("badgeEditor").style.display="flex";
+ paintBadgePreview();
+}
+function closeBadgeEditor(){document.getElementById("badgeEditor").style.display="none";}
+function paintBadgePreview(){
+ const box=document.getElementById("badgePreview");
+ if(pendingBadgeData){box.innerHTML='<img id="badgePreviewImage" alt="Badge preview" src="'+pendingBadgeData+'" style="width:100%;height:100%;object-fit:cover;transform:scale('+document.getElementById("badgeZoom").value+');transform-origin:center">';}
+ else box.textContent="🎓";
+}
+function updateBadgeZoom(){paintBadgePreview();}
+function loadBadgeImage(event){
+ const file=event.target.files&&event.target.files[0]; if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please select an image.");return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas"),size=600;
+   canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext("2d");
+   const scale=Math.max(size/img.width,size/img.height);
+   const w=img.width*scale,h=img.height*scale;
+   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+   pendingBadgeData=canvas.toDataURL("image/jpeg",.86);
+   document.getElementById("badgeZoom").value=1;
+   paintBadgePreview();
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+ event.target.value="";
+}
+function saveBadgeImage(){
+ if(!pendingBadgeData){closeBadgeEditor();return;}
+ badgeData=pendingBadgeData;
+ badgeZoom=Number(document.getElementById("badgeZoom").value)||1;
+ try{
+  localStorage.setItem("GCT_COLLEGE_BADGE",badgeData);
+  localStorage.setItem("GCT_COLLEGE_BADGE_ZOOM",String(badgeZoom));
+ }catch(e){alert("Image is too large. Please choose a smaller image.");return;}
+ paintBadge();closeBadgeEditor();
+}
+function deleteBadgeImage(){
+ badgeData="";pendingBadgeData="";badgeZoom=1;
+ localStorage.removeItem("GCT_COLLEGE_BADGE");
+ localStorage.removeItem("GCT_COLLEGE_BADGE_ZOOM");
+ paintBadge();paintBadgePreview();
+}
+paintBadge();
+
+renderClasses();}
+function goHome(){persist();showHome();}
+function openClassForm(){const f=document.getElementById("classForm"),i=document.getElementById("className");if(!f||!i)return;f.style.display="block";i.focus();}
+function closeClassForm(){const f=document.getElementById("classForm"),i=document.getElementById("className");if(f)f.style.display="none";if(i)i.value="";}
+function createClass(){const i=document.getElementById("className");let n=i?i.value.trim():"";if(!n)return appAlert("Class name likhein.");if(!data.classes||typeof data.classes!=="object")data.classes={};if(data.classes[n])return appAlert("Ye class pehle se mojood hai.");data.classes[n]={periods:{}};persist();closeClassForm();
+// College badge image editor (saved locally on this device)
+let badgeData = localStorage.getItem("GCT_COLLEGE_BADGE") || "";
+let badgeZoom = Number(localStorage.getItem("GCT_COLLEGE_BADGE_ZOOM") || 1);
+let pendingBadgeData = badgeData;
+function paintBadge(){
+ const badge=document.getElementById("collegeBadge");
+ if(badgeData){badge.innerHTML='<img alt="College badge" src="'+badgeData+'" style="transform:scale('+badgeZoom+')">';}
+ else badge.textContent="🎓";
+}
+function openBadgeEditor(){
+ pendingBadgeData=badgeData;
+ document.getElementById("badgeZoom").value=badgeZoom;
+ document.getElementById("badgeEditor").style.display="flex";
+ paintBadgePreview();
+}
+function closeBadgeEditor(){document.getElementById("badgeEditor").style.display="none";}
+function paintBadgePreview(){
+ const box=document.getElementById("badgePreview");
+ if(pendingBadgeData){box.innerHTML='<img id="badgePreviewImage" alt="Badge preview" src="'+pendingBadgeData+'" style="width:100%;height:100%;object-fit:cover;transform:scale('+document.getElementById("badgeZoom").value+');transform-origin:center">';}
+ else box.textContent="🎓";
+}
+function updateBadgeZoom(){paintBadgePreview();}
+function loadBadgeImage(event){
+ const file=event.target.files&&event.target.files[0]; if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please select an image.");return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas"),size=600;
+   canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext("2d");
+   const scale=Math.max(size/img.width,size/img.height);
+   const w=img.width*scale,h=img.height*scale;
+   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+   pendingBadgeData=canvas.toDataURL("image/jpeg",.86);
+   document.getElementById("badgeZoom").value=1;
+   paintBadgePreview();
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+ event.target.value="";
+}
+function saveBadgeImage(){
+ if(!pendingBadgeData){closeBadgeEditor();return;}
+ badgeData=pendingBadgeData;
+ badgeZoom=Number(document.getElementById("badgeZoom").value)||1;
+ try{
+  localStorage.setItem("GCT_COLLEGE_BADGE",badgeData);
+  localStorage.setItem("GCT_COLLEGE_BADGE_ZOOM",String(badgeZoom));
+ }catch(e){alert("Image is too large. Please choose a smaller image.");return;}
+ paintBadge();closeBadgeEditor();
+}
+function deleteBadgeImage(){
+ badgeData="";pendingBadgeData="";badgeZoom=1;
+ localStorage.removeItem("GCT_COLLEGE_BADGE");
+ localStorage.removeItem("GCT_COLLEGE_BADGE_ZOOM");
+ paintBadge();paintBadgePreview();
+}
+paintBadge();
+
+renderClasses();}
+function editClass(n){editClassOld=n;document.getElementById("classEditName").value=n;document.getElementById("classEditForm").style.display="block";}
+function closeClassEdit(){document.getElementById("classEditForm").style.display="none";}
+function saveClassEdit(){let n=document.getElementById("classEditName").value.trim();if(!n)return;if(n!==editClassOld&&data.classes[n])return appAlert("Ye class pehle se mojood hai.");if(n!==editClassOld){data.classes[n]=data.classes[editClassOld];delete data.classes[editClassOld];}persist();closeClassEdit();
+// College badge image editor (saved locally on this device)
+let badgeData = localStorage.getItem("GCT_COLLEGE_BADGE") || "";
+let badgeZoom = Number(localStorage.getItem("GCT_COLLEGE_BADGE_ZOOM") || 1);
+let pendingBadgeData = badgeData;
+function paintBadge(){
+ const badge=document.getElementById("collegeBadge");
+ if(badgeData){badge.innerHTML='<img alt="College badge" src="'+badgeData+'" style="transform:scale('+badgeZoom+')">';}
+ else badge.textContent="🎓";
+}
+function openBadgeEditor(){
+ pendingBadgeData=badgeData;
+ document.getElementById("badgeZoom").value=badgeZoom;
+ document.getElementById("badgeEditor").style.display="flex";
+ paintBadgePreview();
+}
+function closeBadgeEditor(){document.getElementById("badgeEditor").style.display="none";}
+function paintBadgePreview(){
+ const box=document.getElementById("badgePreview");
+ if(pendingBadgeData){box.innerHTML='<img id="badgePreviewImage" alt="Badge preview" src="'+pendingBadgeData+'" style="width:100%;height:100%;object-fit:cover;transform:scale('+document.getElementById("badgeZoom").value+');transform-origin:center">';}
+ else box.textContent="🎓";
+}
+function updateBadgeZoom(){paintBadgePreview();}
+function loadBadgeImage(event){
+ const file=event.target.files&&event.target.files[0]; if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please select an image.");return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas"),size=600;
+   canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext("2d");
+   const scale=Math.max(size/img.width,size/img.height);
+   const w=img.width*scale,h=img.height*scale;
+   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+   pendingBadgeData=canvas.toDataURL("image/jpeg",.86);
+   document.getElementById("badgeZoom").value=1;
+   paintBadgePreview();
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+ event.target.value="";
+}
+function saveBadgeImage(){
+ if(!pendingBadgeData){closeBadgeEditor();return;}
+ badgeData=pendingBadgeData;
+ badgeZoom=Number(document.getElementById("badgeZoom").value)||1;
+ try{
+  localStorage.setItem("GCT_COLLEGE_BADGE",badgeData);
+  localStorage.setItem("GCT_COLLEGE_BADGE_ZOOM",String(badgeZoom));
+ }catch(e){alert("Image is too large. Please choose a smaller image.");return;}
+ paintBadge();closeBadgeEditor();
+}
+function deleteBadgeImage(){
+ badgeData="";pendingBadgeData="";badgeZoom=1;
+ localStorage.removeItem("GCT_COLLEGE_BADGE");
+ localStorage.removeItem("GCT_COLLEGE_BADGE_ZOOM");
+ paintBadge();paintBadgePreview();
+}
+paintBadge();
+
+renderClasses();}
+async function deleteClass(n){if(!(await appConfirm("Kya aap is class aur is ke tamam periods ko delete karna chahte hain?")))return;delete data.classes[n];persist();
+// College badge image editor (saved locally on this device)
+let badgeData = localStorage.getItem("GCT_COLLEGE_BADGE") || "";
+let badgeZoom = Number(localStorage.getItem("GCT_COLLEGE_BADGE_ZOOM") || 1);
+let pendingBadgeData = badgeData;
+function paintBadge(){
+ const badge=document.getElementById("collegeBadge");
+ if(badgeData){badge.innerHTML='<img alt="College badge" src="'+badgeData+'" style="transform:scale('+badgeZoom+')">';}
+ else badge.textContent="🎓";
+}
+function openBadgeEditor(){
+ pendingBadgeData=badgeData;
+ document.getElementById("badgeZoom").value=badgeZoom;
+ document.getElementById("badgeEditor").style.display="flex";
+ paintBadgePreview();
+}
+function closeBadgeEditor(){document.getElementById("badgeEditor").style.display="none";}
+function paintBadgePreview(){
+ const box=document.getElementById("badgePreview");
+ if(pendingBadgeData){box.innerHTML='<img id="badgePreviewImage" alt="Badge preview" src="'+pendingBadgeData+'" style="width:100%;height:100%;object-fit:cover;transform:scale('+document.getElementById("badgeZoom").value+');transform-origin:center">';}
+ else box.textContent="🎓";
+}
+function updateBadgeZoom(){paintBadgePreview();}
+function loadBadgeImage(event){
+ const file=event.target.files&&event.target.files[0]; if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please select an image.");return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas"),size=600;
+   canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext("2d");
+   const scale=Math.max(size/img.width,size/img.height);
+   const w=img.width*scale,h=img.height*scale;
+   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+   pendingBadgeData=canvas.toDataURL("image/jpeg",.86);
+   document.getElementById("badgeZoom").value=1;
+   paintBadgePreview();
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+ event.target.value="";
+}
+function saveBadgeImage(){
+ if(!pendingBadgeData){closeBadgeEditor();return;}
+ badgeData=pendingBadgeData;
+ badgeZoom=Number(document.getElementById("badgeZoom").value)||1;
+ try{
+  localStorage.setItem("GCT_COLLEGE_BADGE",badgeData);
+  localStorage.setItem("GCT_COLLEGE_BADGE_ZOOM",String(badgeZoom));
+ }catch(e){alert("Image is too large. Please choose a smaller image.");return;}
+ paintBadge();closeBadgeEditor();
+}
+function deleteBadgeImage(){
+ badgeData="";pendingBadgeData="";badgeZoom=1;
+ localStorage.removeItem("GCT_COLLEGE_BADGE");
+ localStorage.removeItem("GCT_COLLEGE_BADGE_ZOOM");
+ paintBadge();paintBadgePreview();
+}
+paintBadge();
+
+renderClasses();}
+function renderClasses(){let el=document.getElementById("classes");el.innerHTML="";Object.keys(data.classes).forEach(n=>{let row=document.createElement("div");row.className="card";let b=document.createElement("button");b.className="cardName";b.textContent=n;b.onclick=()=>openClass(n);let e=document.createElement("button");e.className="small edit";e.textContent="Edit";e.onclick=()=>editClass(n);let d=document.createElement("button");d.className="small delete";d.textContent="Delete";d.onclick=()=>deleteClass(n);row.append(b,e,d);el.append(row);});}
+function openClass(n){currentClass=n;document.getElementById("home").style.display="none";document.getElementById("periodPage").style.display="block";document.getElementById("app").style.display="none";document.getElementById("selectedClassTitle").textContent=n;renderPeriods();}
+function openPeriodForm(){document.getElementById("periodForm").style.display="block";document.getElementById("periodName").focus();}
+function closePeriodForm(){document.getElementById("periodForm").style.display="none";document.getElementById("periodName").value="";}
+function createPeriod(){let n=document.getElementById("periodName").value.trim();if(!n)return appAlert("Period name likhein.");let ps=data.classes[currentClass].periods;if(ps[n])return appAlert("Ye period pehle se mojood hai.");ps[n]={month:"",year:"",roll:Array(DEFAULT_ROWS).fill(""),mark:{},extra:0};persist();closePeriodForm();renderPeriods();}
+function editPeriod(n){editPeriodOld=n;document.getElementById("periodEditName").value=n;document.getElementById("periodEditForm").style.display="block";}
+function closePeriodEdit(){document.getElementById("periodEditForm").style.display="none";}
+function savePeriodEdit(){let n=document.getElementById("periodEditName").value.trim(),ps=data.classes[currentClass].periods;if(!n)return;if(n!==editPeriodOld&&ps[n])return appAlert("Ye period pehle se mojood hai.");if(n!==editPeriodOld){ps[n]=ps[editPeriodOld];delete ps[editPeriodOld];}persist();closePeriodEdit();renderPeriods();}
+async function deletePeriod(n){if(!(await appConfirm("Kya aap period "+n+" delete karna chahte hain?")))return;delete data.classes[currentClass].periods[n];persist();renderPeriods();}
+function renderPeriods(){let el=document.getElementById("periods");el.innerHTML="";Object.keys(data.classes[currentClass].periods).forEach(n=>{let row=document.createElement("div");row.className="card";let b=document.createElement("button");b.className="cardName";b.textContent=n;b.onclick=()=>openAttendance(n);let e=document.createElement("button");e.className="small edit";e.textContent="Edit";e.onclick=()=>editPeriod(n);let d=document.createElement("button");d.className="small delete";d.textContent="Delete";d.onclick=()=>deletePeriod(n);row.append(b,e,d);el.append(row);});}
+function goPeriods(){saveData(false);document.getElementById("app").style.display="none";document.getElementById("periodPage").style.display="block";renderPeriods();}
+function openAttendance(n){currentPeriod=n;document.getElementById("periodPage").style.display="none";document.getElementById("app").style.display="block";createTable();loadData();}
+function addStudent(){
+ saveData(false);let p=ensurePeriod(),lastNumber=null;
+ for(let j=p.roll.length-1;j>=0;j--){let v=String(p.roll[j]??"").trim();if(v!==""&&/^-?\d+(?:\.\d+)?$/.test(v)){lastNumber=Number(v);break;}}
+ p.extra=(p.extra||0)+1;
+ let nextRoll=lastNumber===null?String(p.roll.length+1):String(lastNumber+1);
+ p.roll.push(nextRoll);persist();createTable();loadData();
+ let i=p.roll.length-1,q=document.getElementById("roll"+i);if(q)q.focus();updateAutoButton();
+}
+async function deleteStudent(){
+ let p=ensurePeriod();if(!p||!p.roll.length)return appAlert("Delete karne ke liye koi student mojood nahi.");
+ let i=p.roll.length-1,rollNo=p.roll[i]||"Blank";
+ if(!(await appConfirm("Kya aap aakhri student (Roll No. "+rollNo+") ko delete karna chahte hain?")))return;
+ let savedMarks={};Object.entries(p.mark).forEach(([k,v])=>{if(k.startsWith(i+"_"))savedMarks[k.split("_")[1]]=v;});
+ ensureRecycle(p).students.push({index:i,roll:p.roll[i]||"",mark:savedMarks});
+ p.roll.pop();Object.keys(p.mark).forEach(k=>{if(k.startsWith(i+"_"))delete p.mark[k];});
+ p.extra=Math.max(0,(p.extra||0)-1);persist();createTable();loadData();renderRecycle();show("Student moved to Recycle Data");
+}
+function beginRollLongPress(event,row){
+ clearTimeout(rollPressTimer);
+ rollPressTimer=setTimeout(()=>openRollActionMenu(row),600);
+}
+function cancelRollLongPress(){clearTimeout(rollPressTimer);rollPressTimer=null;}
+function openRollActionMenu(row){
+ saveData(false);actionStudentRow=row;
+ const p=ensurePeriod(),roll=(p.roll[row]||"").trim()||"Blank";
+ document.getElementById("rollActionTitle").textContent="Roll No: "+roll+" — Options";
+ document.getElementById("rollActionMenu").classList.add("show");
+}
+function closeRollActionMenu(){document.getElementById("rollActionMenu").classList.remove("show");actionStudentRow=-1;}
+async function applyStudentAction(type){
+ const row=actionStudentRow;if(row<0)return;
+ const p=ensurePeriod();if(row>=p.roll.length){closeRollActionMenu();return;}
+ const roll=p.roll[row]||"Blank";
+ if(type==="attendance"){
+  if(!(await appConfirm("Roll No. "+roll+" ki tamam attendance marks delete kar dein?"))){closeRollActionMenu();return;}
+  Object.keys(p.mark).forEach(k=>{if(k.startsWith(row+"_"))delete p.mark[k];});
+  closeRollActionMenu();persist();createTable();loadData();show("Student attendance deleted.");
+ }else if(type==="roll"){
+  if(!(await appConfirm("Sirf Roll No. "+roll+" delete kar dein? Attendance marks baqi rahenge."))){closeRollActionMenu();return;}
+  p.roll[row]="";closeRollActionMenu();persist();createTable();loadData();show("Roll number deleted.");
+ }else if(type==="student"){
+  if(!(await appConfirm("Roll No. "+roll+" ka tamam student data Recycle Data mein bhej dein?"))){closeRollActionMenu();return;}
+  const savedMarks={};
+  Object.entries(p.mark).forEach(([k,v])=>{if(k.startsWith(row+"_"))savedMarks[k.split("_")[1]]=v;});
+  ensureRecycle(p).students.push({index:row,roll:p.roll[row]||"",mark:savedMarks});
+  p.roll.splice(row,1);p.mark=shiftMarkRows(p.mark,row+1,-1);
+  p.extra=Math.max(0,p.roll.length-DEFAULT_ROWS);
+  closeRollActionMenu();persist();createTable();loadData();renderRecycle();show("Complete student data Recycle Data mein move ho gaya.");
+ }
+}
+function createTable(){let p=ensurePeriod(),count=studentCount(p),html="";for(let r=0;r<count;r++){html+="<tr><td class='roll'><input class='rollInput' id='roll"+r+"' inputmode='numeric' oninput='updateAutoButton()' onpointerdown='beginRollLongPress(event,"+r+")' onpointerup='cancelRollLongPress()' onpointerleave='cancelRollLongPress()' onpointercancel='cancelRollLongPress()' oncontextmenu='beginRollLongPress(event,"+r+");return false;'>"+(r===0?"<button class='auto autoInline' id='autoBtn' onclick='autoFillRolls()' style='display:none'>Auto Fill</button>":"")+"</td>";for(let d=1;d<=DAYS;d++){html+="<td class='cell' id='cell"+r+"_"+d+"'><div class='bubbles'>";for(let v of ["P","A","L"])html+=`<span class="bubble" data-row="${r}" data-day="${d}" data-value="${v}" onclick="mark(${r},${d},'${v}',this)">${v}</span>`;html+="</div></td>";}html+=`<td class="total" id="p${r}">0</td><td class="total" id="a${r}">0</td><td class="total" id="l${r}">0</td></tr>`;}document.getElementById("body").innerHTML=html;}
+function updateAutoButton(){let first=document.getElementById("roll0");document.getElementById("autoBtn").style.display=first&&first.value.trim()!==""?"inline-block":"none";}
+function autoFillRolls(){let p=ensurePeriod(),first=document.getElementById("roll0"),start=Number(first.value.trim());if(!first.value.trim()||!Number.isFinite(start))return appAlert("Pehle box mein starting roll number likhein.");let count=studentCount(p);for(let r=0;r<count;r++){let val=String(start+r);let input=document.getElementById("roll"+r);if(input)input.value=val;p.roll[r]=val;}persist();document.getElementById("autoBtn").style.display="none";show("Roll numbers automatically fill ho gaye ✓");}
+function mark(r,d,v,el){if(isSundayDay(d))return;let p=ensurePeriod(),k=r+"_"+d;if(p.mark[k]===v)delete p.mark[k];else p.mark[k]=v;let box=el&&el.parentElement;if(box)box.querySelectorAll(".bubble").forEach(x=>x.classList.toggle("selected",p.mark[k]===x.dataset.value));totals(r);persist();}
+function totals(r){let p=ensurePeriod(),c={P:0,A:0,L:0};for(let d=1;d<=DAYS;d++){if(isSundayDay(d))continue;let v=p.mark[r+"_"+d];if(v)c[v]++;}for(let v of ["P","A","L"]){let x=document.getElementById(v.toLowerCase()+r);if(x)x.textContent=c[v];}}
+function monthNo(){let m=(document.getElementById("month").value||"").toLowerCase().trim(),a={january:0,jan:0,february:1,feb:1,march:2,mar:2,april:3,apr:3,may:4,june:5,jun:5,july:6,jul:6,august:7,aug:7,september:8,sep:8,sept:8,october:9,oct:9,november:10,nov:10,december:11,dec:11};return a[m]??-1;}
+function isSundayDay(d){let m=monthNo(),y=parseInt(document.getElementById("year").value);if(m<0||!y)return false;let z=new Date(y,m,Number(d));return z.getMonth()===m&&z.getDay()===0;}
+function sundays(){let p=ensurePeriod(),count=studentCount(p),changed=false,sundayDays=new Set();for(let d=1;d<=DAYS;d++){let sun=isSundayDay(d),h=document.getElementById("head"+d);if(sun)sundayDays.add(d);h.classList.toggle("sundayHeader",sun);h.innerHTML=sun?d+"<span class='sun'>Sunday</span>":d;}for(let r=0;r<count;r++){for(let d=1;d<=DAYS;d++){let c=document.getElementById("cell"+r+"_"+d);if(c)c.classList.toggle("sundayCell",sundayDays.has(d));if(sundayDays.has(d)){let k=r+"_"+d;if(Object.prototype.hasOwnProperty.call(p.mark,k)){delete p.mark[k];changed=true;}}}totals(r);}if(changed)persist();}
+function saveData(showMessage=true){if(!currentClass||!currentPeriod)return;let p=ensurePeriod();p.month=document.getElementById("month").value;p.year=document.getElementById("year").value;let count=studentCount(p);for(let r=0;r<count;r++){let el=document.getElementById("roll"+r);if(el)p.roll[r]=el.value;}persist();sundays();if(showMessage)show("Saved ✓");}
+function loadData(){let p=ensurePeriod();document.getElementById("month").value=p.month||"";document.getElementById("year").value=p.year||"";let count=studentCount(p);for(let r=0;r<count;r++){let el=document.getElementById("roll"+r);if(el)el.value=p.roll[r]||"";}Object.entries(p.mark).forEach(([k,v])=>{let [r,d]=k.split("_");let b=document.querySelector(`.bubble[data-row="${r}"][data-day="${d}"][data-value="${v}"]`);if(b)b.classList.add("selected");});for(let r=0;r<count;r++)totals(r);sundays();updateAutoButton();}
+async function clearData(){
+ let p=ensurePeriod(),extra=p.extra||0;
+ if(!(await appConfirm("Is period ki tamam attendance aur roll numbers clear kar dein?")))return;
+ let bin=ensureRecycle(p);bin.all.push(cloneAttendance(p));
+ data.classes[currentClass].periods[currentPeriod]={month:"",year:"",roll:Array(studentCount(p)).fill(""),mark:{},extra,recycle:bin};
+ persist();createTable();loadData();renderRecycle();show("Attendance cleared. Data Recycle Data mein save hai ✓");
+}
+
+document.getElementById("month").addEventListener("input",sundays);document.getElementById("year").addEventListener("input",sundays);
+async function makePDF(){
+ saveData(false);if(!window.jspdf)return appAlert("PDF library load nahi hui. Internet ON karein.");
+ const p=ensurePeriod(),doc=new window.jspdf.jsPDF("l","mm","a4"),count=studentCount(p);
+ const pageW=297,left=7,right=7,tableW=pageW-left-right,rollW=20,totalW=8,dayW=(tableW-rollW-totalW*3)/31,rowH=5.4;
+ const college=(document.getElementById("collegeName").value||"College").trim();
+ const meta="Class: "+currentClass+"   |   Period: "+currentPeriod+"   |   "+(p.month||"")+" "+(p.year||"");
+ let y=8;
+ function drawHeader(){
+  doc.setFillColor(27,91,155);doc.roundedRect(left,y,tableW,13,2,2,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text("STUDENT ATTENDANCE",pageW/2,y+5.2,{align:"center"});doc.setFontSize(7.5);doc.text(college,pageW/2,y+10,{align:"center"});y+=16;
+  doc.setFillColor(230,240,252);doc.roundedRect(left,y,tableW,7,1.5,1.5,"F");doc.setTextColor(35,57,82);doc.setFont("helvetica","normal");doc.setFontSize(7);doc.text(meta,left+3,y+4.6);y+=10;
+  let x=left;doc.setDrawColor(255,255,255);doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFillColor(35,125,112);doc.rect(x,y,rollW,rowH,"F");doc.setFontSize(6.2);doc.text("Roll No.",x+rollW/2,y+3.6,{align:"center"});x+=rollW;
+  for(let d=1;d<=31;d++){let sun=false,mi=monthNo(),yr=parseInt(p.year);if(mi>=0&&yr){let dt=new Date(yr,mi,d);sun=dt.getMonth()===mi&&dt.getDay()===0;}doc.setFillColor(sun?190:35,sun?65:125,sun?75:112);doc.rect(x,y,dayW,rowH,"F");doc.setFontSize(5.2);doc.text(String(d),x+dayW/2,y+3.6,{align:"center"});x+=dayW;}
+  for(const k of ["P","A","L"]){doc.setFillColor(26,79,137);doc.rect(x,y,totalW,rowH,"F");doc.setFontSize(6);doc.text(k,x+totalW/2,y+3.6,{align:"center"});x+=totalW;}y+=rowH;
+ }
+ drawHeader();
+ for(let r=0;r<count;r++){
+  if(y+rowH>199){doc.addPage();y=8;drawHeader();}
+  const base=r%2===0?[248,251,255]:[231,241,250];let x=left;doc.setDrawColor(205,216,228);doc.setLineWidth(.12);doc.setFillColor(...base);doc.rect(x,y,rollW,rowH,"FD");doc.setTextColor(35,49,66);doc.setFont("helvetica","normal");doc.setFontSize(5.7);doc.text(String(p.roll[r]||""),x+rollW/2,y+3.6,{align:"center"});x+=rollW;
+  for(let d=1;d<=31;d++){const v=isSundayDay(d)?"":(p.mark[r+"_"+d]||"");let fill=base;if(v==="P")fill=[218,245,229];else if(v==="A")fill=[255,225,228];else if(v==="L")fill=[255,243,207];doc.setFillColor(...fill);doc.rect(x,y,dayW,rowH,"FD");if(v){doc.setFont("helvetica","bold");doc.setFontSize(5.7);if(v==="P")doc.setTextColor(20,112,65);else if(v==="A")doc.setTextColor(180,35,45);else doc.setTextColor(145,100,20);doc.text(v,x+dayW/2,y+3.6,{align:"center"});}x+=dayW;}
+  const totals={P:0,A:0,L:0};for(let d=1;d<=31;d++){if(isSundayDay(d))continue;let v=p.mark[r+"_"+d];if(totals[v]!==undefined)totals[v]++;}for(const k of ["P","A","L"]){doc.setFillColor(...base);doc.rect(x,y,totalW,rowH,"FD");doc.setTextColor(35,49,66);doc.setFont("helvetica","bold");doc.setFontSize(5.5);doc.text(String(totals[k]),x+totalW/2,y+3.6,{align:"center"});x+=totalW;}y+=rowH;
+ }
+ const pages=doc.internal.getNumberOfPages();for(let pg=1;pg<=pages;pg++){doc.setPage(pg);doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(100,110,125);doc.text("Syabi's Attendance app  |  Page "+pg+" of "+pages,pageW-right,205,{align:"right"});}
+ doc.save((currentClass+"_"+currentPeriod+"_Attendance.pdf").replace(/[^\w-]+/g,"_"));
+}
+const collegeNameBox=document.getElementById("collegeName");
+function fitCollegeName(){collegeNameBox.style.height="42px";collegeNameBox.style.height=Math.min(collegeNameBox.scrollHeight,116)+"px";}
+collegeNameBox.value=localStorage.getItem("GCT_COLLEGE_NAME")||"GOVERNMENT COLLEGE OF TECHNOLOGY, KOHAT";
+fitCollegeName();
+collegeNameBox.addEventListener("input",e=>{localStorage.setItem("GCT_COLLEGE_NAME",e.target.value);fitCollegeName();});
+
+// College badge image editor (saved locally on this device)
+let badgeData = localStorage.getItem("GCT_COLLEGE_BADGE") || "";
+let badgeZoom = Number(localStorage.getItem("GCT_COLLEGE_BADGE_ZOOM") || 1);
+let pendingBadgeData = badgeData;
+function paintBadge(){
+ const badge=document.getElementById("collegeBadge");
+ if(badgeData){badge.innerHTML='<img alt="College badge" src="'+badgeData+'" style="transform:scale('+badgeZoom+')">';}
+ else badge.textContent="🎓";
+}
+function openBadgeEditor(){
+ pendingBadgeData=badgeData;
+ document.getElementById("badgeZoom").value=badgeZoom;
+ document.getElementById("badgeEditor").style.display="flex";
+ paintBadgePreview();
+}
+function closeBadgeEditor(){document.getElementById("badgeEditor").style.display="none";}
+function paintBadgePreview(){
+ const box=document.getElementById("badgePreview");
+ if(pendingBadgeData){box.innerHTML='<img id="badgePreviewImage" alt="Badge preview" src="'+pendingBadgeData+'" style="width:100%;height:100%;object-fit:cover;transform:scale('+document.getElementById("badgeZoom").value+');transform-origin:center">';}
+ else box.textContent="🎓";
+}
+function updateBadgeZoom(){paintBadgePreview();}
+function loadBadgeImage(event){
+ const file=event.target.files&&event.target.files[0]; if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please select an image.");return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas"),size=600;
+   canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext("2d");
+   const scale=Math.max(size/img.width,size/img.height);
+   const w=img.width*scale,h=img.height*scale;
+   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+   pendingBadgeData=canvas.toDataURL("image/jpeg",.86);
+   document.getElementById("badgeZoom").value=1;
+   paintBadgePreview();
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+ event.target.value="";
+}
+function saveBadgeImage(){
+ if(!pendingBadgeData){closeBadgeEditor();return;}
+ badgeData=pendingBadgeData;
+ badgeZoom=Number(document.getElementById("badgeZoom").value)||1;
+ try{
+  localStorage.setItem("GCT_COLLEGE_BADGE",badgeData);
+  localStorage.setItem("GCT_COLLEGE_BADGE_ZOOM",String(badgeZoom));
+ }catch(e){alert("Image is too large. Please choose a smaller image.");return;}
+ paintBadge();closeBadgeEditor();
+}
+function deleteBadgeImage(){
+ badgeData="";pendingBadgeData="";badgeZoom=1;
+ localStorage.removeItem("GCT_COLLEGE_BADGE");
+ localStorage.removeItem("GCT_COLLEGE_BADGE_ZOOM");
+ paintBadge();paintBadgePreview();
+}
+paintBadge();
+
+renderClasses();
+</script>
+</body>
+</html>
